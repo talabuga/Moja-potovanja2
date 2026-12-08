@@ -1105,6 +1105,7 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 .note small{display:block;font-size:11px;color:var(--muted)}.note b{display:block;font-size:14px;margin:2px 0}
 .note span{display:block;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .home-rest .notes{margin-top:0}
+.renamep{display:block;width:fit-content;margin:0 16px 10px auto}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -2023,6 +2024,7 @@ const TRIP={
     return header('Pakiranje',done+' od '+t.pack.length+' spakirano',iconBtn('packImport','download','Prenesi seznam iz drugega potovanja')+iconBtn('packTemplate','list-checks','Predloge in shranjeni seznami'),th(t,'more'))+
      '<div class="packtop"><div class="ring" style="--p:'+pct+'"><b>'+pct+'%</b></div><div class="people">'+people.slice(1).map(p=>{const a=t.pack.filter(x=>x.person===p),q=a.length?Math.round(100*a.filter(x=>x.done).length/a.length):0;return '<button type="button" data-a="person" data-v="'+esc(p)+'" class="'+(ui.person===p?'on':'')+'"><span>'+esc(p)+'</span>'+bar(q)+'<small>'+a.filter(x=>x.done).length+'/'+a.length+'</small></button>'}).join('')+'</div></div>'+
      chips(people.map(p=>[p,p]),ui.person,'person')+
+     (t.people.length?btn('renamePeople','Preimenuj potnike','linklike renamep'):'')+
      '<form class="search quickpack" data-form="quickpack">'+icon('plus')+'<input name="name" placeholder="Hitro dodaj za: '+esc(ui.person==='Vsi'?'Skupno':ui.person)+'" aria-label="Nov predmet" required><button class="btn primary sm">Dodaj</button></form>'+
      '<label class="switch"><input type="checkbox" data-c="onlyOpen" '+(ui.onlyOpen?'checked':'')+'><i></i>Samo nespakirano</label>'+
      [...groups].map(([k,a])=>'<div class="packgroup"><h3>'+esc(k)+'<small>'+a.filter(x=>x.done).length+'/'+a.length+'</small></h3>'+a.map(x=>'<div class="packrow'+(x.done?' done':'')+'"><label><input type="checkbox" data-c="pack" data-id="'+x.id+'" '+(x.done?'checked':'')+'><span>'+esc(x.name)+'</span></label>'+(num(x.qty)>1?'<em>'+esc(x.qty)+'×</em>':'')+iconBtn('editPack','pencil','Uredi predmet','data-id="'+x.id+'"')+'</div>').join('')+'</div>').join('')+
@@ -2204,6 +2206,8 @@ function packTemplateFor(t,persons){
 const samePack=(a,b)=>a.person===b.person&&a.name.trim().toLocaleLowerCase('sl')===b.name.trim().toLocaleLowerCase('sl');
 function addPack(t,o){if(t.pack.some(x=>samePack(x,o)))return 0;t.pack.push({id:uid(),person:o.person,name:o.name,category:o.category||'Drugo',qty:o.qty||1,done:false});return 1}
 
+/* preimenovan potnik obdrži svoj seznam za pakiranje */
+function renamePack(t,from,to){const map=new Map(from.map((p,i)=>[p,to[i]]).filter(([a,b])=>b&&a!==b));for(const x of t.pack)if(map.has(x.person))x.person=map.get(x.person)}
 function tripForm(t,preset={}){
   const v=t?{...t,people:t.people.join(', ')}:{start:today(),end:addDays(today(),6),...preset};
   const fields=[['name','Ime potovanja','text',null,{req:true}],['destination','Destinacija','text',null,{req:true}],['country','Država (več: loči z vejico)'],['kind','Vrsta potovanja','tiles',KINDS],['start','Odhod','date',null,{half:true,req:true}],['end','Vrnitev','date',null,{half:true,req:true}],['people','Potniki (ločeni z vejico)','text',null,{ph:'Mama, Oče, Otrok'}],['budget','Proračun (EUR)','number']];
@@ -2213,7 +2217,7 @@ function tripForm(t,preset={}){
   formSheet(t?'Uredi potovanje':'Novo potovanje',fields,t?v:{template:'auto',...v},d=>{
     if(d.end<d.start){toast('Vrnitev ne more biti pred odhodom.');return false}
     const {template,...data}=d; data.people=data.people.split(',').map(s=>s.trim()).filter(Boolean); data.budget=num(data.budget);
-    if(t){if(data.destination!==t.destination&&!t.photo)delete t.wiki;Object.assign(t,data);return}
+    if(t){if(data.people.length===t.people.length&&t.people.every((p,i)=>p===data.people[i]||!data.people.includes(p)))renamePack(t,t.people,data.people);if(data.destination!==t.destination&&!t.photo)delete t.wiki;Object.assign(t,data);return}
     const n={id:uid(),items:[],expenses:[],pack:[],memories:[],extras:[],vanLog:[],photo:preset.photo||'',wiki:preset.wiki,...data};
     db.trips.push(n);
     if(template==='auto'){if(n.kind==='Avtodom')addCamperTemplate(n);addPrepTemplate(n);packTemplateFor(n,['Skupno',...n.people])}
@@ -2444,6 +2448,9 @@ const A={
   van:el=>{ui.van=ui.van===el.dataset.v?'':el.dataset.v;render()},
   person:el=>{ui.person=el.dataset.v;render()},
   editPack:el=>{const t=current(),p=t.pack.find(x=>x.id===el.dataset.id);formSheet('Predmet',[['name','Predmet','text',null,{req:true}],['person','Potnik','select',['Skupno',...t.people]],['category','Kategorija','text',null,{half:true}],['qty','Količina','number',null,{half:true}]],p,v=>{if(t.pack.some(y=>y!==p&&samePack(y,v))){toast('Ta predmet je že na seznamu.');return false}Object.assign(p,v,{qty:num(v.qty)||1})},{del:()=>{t.pack=t.pack.filter(x=>x!==p)}})},
+  renamePeople:()=>{const t=current();formSheet('Imena potnikov',t.people.map((p,i)=>['p'+i,i+1+'. potnik','text',null,{req:true}]),Object.fromEntries(t.people.map((p,i)=>['p'+i,p])),v=>{const names=t.people.map((p,i)=>v['p'+i].trim());
+    if(names.some(n=>!n||n==='Skupno'||n==='Vsi')||new Set(names.map(n=>n.toLocaleLowerCase('sl'))).size!==names.length){toast('Imena morajo biti različna in ne smejo biti prazna.');return false}
+    const i=t.people.indexOf(ui.person);renamePack(t,t.people,names);t.people=names;if(i>-1)ui.person=names[i]})},
   packTemplate:()=>{const t=current();sheet('Predloge seznamov','<button type="button" class="btn primary block" id="tpl">Predloga za: '+esc(t.kind||'potovanje')+' ('+esc(ui.person==='Vsi'?'vsi potniki':ui.person)+')</button>'+(db.lists.length?'<h3>Moji shranjeni seznami</h3><ul class="menu">'+db.lists.map(l=>'<li><button type="button" data-list="'+l.id+'">'+icon('list-checks')+'<span>'+esc(l.name)+'</span><small>'+l.pack.length+' predmetov</small></button></li>').join('')+'</ul>':'')+'<button type="button" class="btn soft block" data-a="saveTemplate" data-id="'+t.id+'">Shrani ta seznam za ponovno uporabo</button>');
     dlg.querySelector('#tpl').onclick=()=>{const n=packTemplateFor(t,ui.person==='Vsi'?['Skupno',...t.people]:[ui.person]);closeSheet();commit();toast('Dodanih predmetov: '+n)};
     dlg.querySelectorAll('[data-list]').forEach(b=>b.onclick=()=>{applyList(t,db.lists.find(l=>l.id===b.dataset.list));closeSheet();commit()})},

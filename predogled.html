@@ -1099,6 +1099,12 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 @media (max-width:899px){.home-lead.during .hero-ph{min-height:184px;width:100%}}
 .backup{display:flex;align-items:center;gap:10px;margin:0 var(--pad) 14px;padding:10px 8px 10px 12px;border-radius:14px;background:#F3E5EA}
 .backup p{flex:1;font-size:12.5px;line-height:1.35;min-width:0}.backup b{display:block;font-size:13px}.backup>.i{color:var(--bordeaux);flex:none}
+/* beležka */
+.notes{display:flex;flex-direction:column;gap:8px;padding:0 var(--pad);margin:12px 0}
+.note{display:block;width:100%;text-align:left;border:0;border-left:3px solid #C9822E;border-radius:4px 12px 12px 4px;background:#FFF7EA;padding:11px 14px}
+.note small{display:block;font-size:11px;color:var(--muted)}.note b{display:block;font-size:14px;margin:2px 0}
+.note span{display:block;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.home-rest .notes{margin-top:0}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -1751,6 +1757,9 @@ function primaryTrip(){
 /* samo tisto, česar ni v spodnjem meniju */
 const shortcuts=t=>'<nav class="shortcuts three">'+[['map','map','Zemljevid'],['pack','luggage','Pakiranje'],['cost','wallet','Stroški']]
   .map(([k,i,l])=>'<a href="'+th(t,k)+'"><span>'+icon(i)+'</span>'+l+'</a>').join('')+'</nav>';
+const notesOf=t=>t.extras.filter(x=>x.type==='note');
+const noteCard=(x,withDay)=>'<button type="button" class="note" data-a="editNote" data-id="'+x.id+'">'+(withDay&&x.date?'<small>'+fmt(x.date,{weekday:'short',day:'numeric',month:'short'})+'</small>':'')+(x.name?'<b>'+esc(x.name)+'</b>':'')+'<span>'+esc(x.note||'')+'</span></button>';
+const dayNotes=(t,d)=>{const a=notesOf(t).filter(x=>x.date===d);return a.length?'<div class="notes">'+a.map(x=>noteCard(x)).join('')+'</div>':''};
 const fab=()=>btn('quickAdd',icon('plus')+'Dodaj','fab');
 function heroPhoto(t,inTrip){
   return '<div class="hero">'+(route().tid?ph(t,'hero-ph',KIND_ICON[t.kind]):'<a href="'+th(t)+'" aria-label="Odpri potovanje">'+ph(t,'hero-ph',KIND_ICON[t.kind])+'</a>')+
@@ -1787,7 +1796,7 @@ function homeDuring(t){
    '<div class="banner"><small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small><h2'+((t.destination||t.name).length>16?' class="long"':'')+'>'+greeting()+', '+esc(t.destination||t.name)+'!</h2><p>Dan '+i+' od '+days.length+'</p>'+bar(100*i/days.length,'light')+'</div></div><div class="home-rest">'+
    flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2>'+(route().tid?'':link(th(t,'plan'),'Ves načrt','more'))+'</div>'+
    (items.length?'<ul class="today">'+items.map(x=>'<li class="'+(x.done?'done':'')+'">'+iconBtn('toggleDone',x.done?'circle-check':'circle',x.done?'Označi kot neopravljeno':'Označi kot opravljeno','data-id="'+x.id+'" aria-pressed="'+!!x.done+'"','tick')+
-      '<a href="'+th(t,'item/'+x.id)+'">'+(x.time?'<time>'+esc(x.time)+'</time>':'')+esc(x.name)+'</a>'+ext(navUrl(x),icon('navigation','fill'),'nav-go','Navigacija: '+x.name)+'</li>').join('')+'</ul>':'<p class="muted">Za danes še ni načrta.</p><a class="btn soft block" href="'+th(t,'plan')+'">Načrtuj današnji dan</a>')+'</section>'+
+      '<a href="'+th(t,'item/'+x.id)+'">'+(x.time?'<time>'+esc(x.time)+'</time>':'')+esc(x.name)+'</a>'+ext(navUrl(x),icon('navigation','fill'),'nav-go','Navigacija: '+x.name)+'</li>').join('')+'</ul>':'<p class="muted">Za danes še ni načrta.</p><a class="btn soft block" href="'+th(t,'plan')+'">Načrtuj današnji dan</a>')+'</section>'+dayNotes(t,d)+
    (road.length?'<p class="roadline">'+icon('route')+' Danes na cesti: '+road.reduce((s,x)=>s+num(x.km),0)+' km · '+road.map(x=>esc(x.duration)).filter(Boolean).join(' + ')+'</p>':'')+
    '<a class="stayline" href="'+(stay?th(t,'item/'+stay.id):th(t,'stay'))+'">'+icon(isCamper(t)?'caravan':'bed-double')+'<span><small>'+(isCamper(t)?'Nocoj spimo':'Današnje prenočišče')+'</small><b>'+esc(stay?stay.name:(isCamper(t)?'Izberi kamp ali PZA':'Izberi prenočišče'))+'</b></span>'+icon('chevron-right','chev')+'</a>'+
    (isCamper(t)?vanRow(t):'')+'</div>'+fab();
@@ -1907,8 +1916,8 @@ const TRIP={
     return header('Načrt',plural(count,['vnos','vnosa','vnosi','vnosov'])+' na potovanju',iconBtn('reorder',ui.reorder?'check':'arrow-right-left',ui.reorder?'Končaj urejanje':'Spremeni vrstni red','','iconbtn'+(ui.reorder?' solid':''))+'<a class="iconbtn" href="'+th(t,'map')+'" aria-label="Zemljevid">'+icon('map')+'</a>',th(t))+
      '<div class="planbtns">'+btn('planAdd',icon('plus')+'Dodaj','btn primary pill')+btn('pick',icon('compass')+'Iz Razišči','btn outline pill')+'</div>'+
      '<div class="seg">'+btn('planMode','Po dnevih',ui.planMode==='day'?'on':'','data-v="day"')+btn('planMode','Celotno potovanje',ui.planMode==='all'?'on':'','data-v="all"')+'</div>'+
-     (ui.planMode==='day'?'<div class="daystrip">'+days.map((d,i)=>btn('day','<b>'+fmt(d,{weekday:'short'})+' '+toDate(d).getDate()+'.</b><small>Dan '+(i+1)+'</small><i></i>','day'+(d===ui.day?' on':'')+(d===today()?' now':''),'data-v="'+d+'" aria-pressed="'+(d===ui.day)+'"')).join('')+'</div>'+timeline(t,ui.day)
-       :days.map((d,i)=>'<h2 class="dayhead">Dan '+(i+1)+' <small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small></h2>'+timeline(t,d)).join(''))+
+     (ui.planMode==='day'?'<div class="daystrip">'+days.map((d,i)=>btn('day','<b>'+fmt(d,{weekday:'short'})+' '+toDate(d).getDate()+'.</b><small>Dan '+(i+1)+'</small><i></i>','day'+(d===ui.day?' on':'')+(d===today()?' now':''),'data-v="'+d+'" aria-pressed="'+(d===ui.day)+'"')).join('')+'</div>'+dayNotes(t,ui.day)+timeline(t,ui.day)
+       :days.map((d,i)=>'<h2 class="dayhead">Dan '+(i+1)+' <small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small></h2>'+dayNotes(t,d)+timeline(t,d)).join(''))+
      (alts.length?section('Plan B – alternative','<ul class="rows">'+alts.map(x=>'<li><a href="'+th(t,'item/'+x.id)+'"><span class="dot-ic">'+icon('umbrella')+'</span><span class="grow"><b>'+esc(x.name)+'</b><small>'+esc(x.location||'')+'</small></span>'+icon('chevron-right','chev')+'</a></li>').join('')+'</ul>'):'');
   },
 
@@ -1971,7 +1980,7 @@ const TRIP={
     const pct=(a)=>a.length?Math.round(100*a.filter(x=>x.done).length/a.length):0;
     const prep=t.extras.filter(x=>x.type==='prep'), camp=t.extras.filter(x=>x.type==='camper');
     const m=[['map','map','Zemljevid',plural(t.items.filter(x=>hasCoords(x)&&!isAlt(x)).length,['lokacija','lokaciji','lokacije','lokacij'])],['pack','luggage','Pakiranje',pct(t.pack)+' % spakirano'],['stay',isCamper(t)?'tent':'bed-double',isCamper(t)?'Kampi in PZA':'Prenočišča',nNights(t.items.filter(x=>x.type==='stay'&&!isAlt(x)).reduce((s,x)=>s+nightsOf(x),0))],['booking','ticket','Rezervacije in leti',plural(t.items.filter(x=>(x.type==='booking'||x.type==='flight'||x.type==='stay')&&!isAlt(x)).length,['vnos','vnosa','vnosi','vnosov'])],['prep','list-checks','Priprave',pct(prep)+' % opravljeno'],['docs','file-text','Dokumenti',t.extras.filter(x=>x.type==='docs').length+' shranjenih'],['journal','images','Dnevnik',plural(t.memories.length,['spomin','spomina','spomini','spominov'])],['book','book-open','Potovalna knjiga','PDF']];
-    m.unshift(['cost','wallet','Stroški',money(spent(t))]);
+    m.unshift(['cost','wallet','Stroški',money(spent(t))],['notes','pencil','Beležka',plural(notesOf(t).length,['zapisek','zapiska','zapiski','zapiskov'])]);
     if(!isCamper(t)) m.splice(m.findIndex(x=>x[0]==='booking'),1);
     else m.find(x=>x[0]==='booking')[2]='Rezervacije';
     if(isRoad(t)) m.push(['road','route','Na cesti',km_(tripKm(t))+' km']);
@@ -2025,6 +2034,12 @@ const TRIP={
     return header('Priprave','Pripravljenost na odhod: '+r.pct+' %',iconBtn('prepTemplate','list-checks','Dodaj predlogo za '+(t.kind||'potovanje'))+iconBtn('addExtra','plus','Novo opravilo','data-v="prep"','iconbtn solid'),th(t,'more'))+
      '<div class="readyhero"><div class="ring" style="--p:'+r.pct+'"><b>'+r.pct+'%</b></div><div>'+r.parts.map(p=>'<a href="'+th(t,p.key==='stays'?'stay':p.key)+'"><span>'+p.label+'</span>'+bar(p.total?100*p.done/p.total:0)+'<small>'+p.done+'/'+p.total+'</small></a>').join('')+'</div></div>'+
      (a.length?'<ul class="checklist">'+a.sort((x,y)=>!!x.done-!!y.done).map(x=>'<li class="'+(x.done?'done':'')+'"><label><input type="checkbox" data-c="extra" data-id="'+x.id+'" '+(x.done?'checked':'')+'><span>'+esc(x.name)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</span></label>'+iconBtn('addExtra','pencil','Uredi','data-v="prep" data-id="'+x.id+'"')+'</li>').join('')+'</ul>':empty('list-checks','Ni opravil','Začni s predlogo za izbrano vrsto potovanja.',btn('prepTemplate','Dodaj predlogo','btn primary')));
+  },
+
+  notes(t){
+    const a=notesOf(t).sort((x,y)=>String(x.date||'').localeCompare(String(y.date||'')));
+    return header('Beležka',t.name,iconBtn('editNote','plus','Nov zapisek','','iconbtn solid'),th(t,'more'))+
+     (a.length?'<div class="notes">'+a.map(x=>noteCard(x,true)).join('')+'</div>':empty('file-text','Beležka je prazna','Zapiši ideje, naslove, kode za vrata ali kar koli drugega.',btn('editNote','Nov zapisek','btn primary')));
   },
 
   docs(t){
@@ -2406,7 +2421,7 @@ const A={
   geocode:async()=>{const t=current(),a=unplaced(t);let n=0;toast('Iščem lokacije …');
     for(const x of a){try{const q=x.type==='stay'&&x.location?x.location:[x.name,t.destination].filter(Boolean).join(', ');const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',limit:'1',q}),{signal:AbortSignal.timeout(8000)}).then(r=>r.json());if(r[0]){x.lat=+r[0].lat;x.lon=+r[0].lon;x.approx=true;n++}}catch{}if(a.length>1)await new Promise(r=>setTimeout(r,1100))}
     persist();if(!dlg.open)render();toast(n?'Najdeno: '+n+' od '+a.length+'. Preveri oznake na zemljevidu.':'Lokacij ni bilo mogoče najti.')},
-  planAdd:()=>sheet('Dodaj v načrt','<ul class="menu">'+(isCamper(current())?[['activity','footprints','Aktivnost'],['drive','caravan','Vožnja ali premik'],['stay','tent','Kamp ali PZA'],['booking','ticket','Rezervacija'],['sight','landmark','Znamenitost'],['flight','plane','Let']]:[['activity','footprints','Aktivnost'],['flight','plane','Let'],['drive','car','Vožnja ali premik'],['stay','bed-double','Prenočišče'],['booking','ticket','Rezervacija'],['sight','landmark','Znamenitost']]).map(([v,i,l])=>'<li><button type="button" data-a="addItem" data-v="'+v+'"'+(v==='sight'?' data-date="'+ui.day+'"':'')+'>'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'</ul>'),
+  planAdd:()=>sheet('Dodaj v načrt','<ul class="menu">'+(isCamper(current())?[['activity','footprints','Aktivnost'],['drive','caravan','Vožnja ali premik'],['stay','tent','Kamp ali PZA'],['booking','ticket','Rezervacija'],['sight','landmark','Znamenitost'],['flight','plane','Let']]:[['activity','footprints','Aktivnost'],['flight','plane','Let'],['drive','car','Vožnja ali premik'],['stay','bed-double','Prenočišče'],['booking','ticket','Rezervacija'],['sight','landmark','Znamenitost']]).map(([v,i,l])=>'<li><button type="button" data-a="addItem" data-v="'+v+'"'+(v==='sight'?' data-date="'+ui.day+'"':'')+'>'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'<li><button type="button" data-a="editNote" data-v="'+(ui.planMode==='day'?ui.day:'')+'">'+icon('pencil')+'<span>Zapisek</span></button></li></ul>'),
   planMode:el=>{ui.planMode=el.dataset.v;render()},
   day:el=>{ui.day=el.dataset.v;render()},
   reorder:()=>{ui.reorder=!ui.reorder;render()},
@@ -2422,7 +2437,7 @@ const A={
   costMode:el=>{ui.costMode=el.dataset.v;render()},
   payItem:el=>{const t=current(),x=t.items.find(i=>i.id===el.dataset.id);expenseForm(t,null,{itemId:x.id,name:x.name,amount:Math.max(0,plannedOf(x)-paidFor(t,x))||'',category:x.type==='stay'?'Prenočišča':x.type==='drive'?'Gorivo':x.type==='flight'?'Prevoz':'Ogledi'})},
   addExpense:el=>{const t=current()||primaryTrip();expenseForm(t,t.expenses.find(e=>e.id===el.dataset.id))},
-  quickAdd:()=>{const t=current()||primaryTrip(),camper=isCamper(t);sheet('Dodaj · '+t.name,'<ul class="menu">'+[['addItem','footprints','Aktivnost','activity'],['addExpense','receipt','Strošek',''],['editMemory','camera','Spomin s fotografijo',''],['addSight','landmark','Atrakcijo',''],camper?['addItem','tent','Kamp ali PZA','stay']:['addItem','plane','Let','flight'],['addItem','ticket','Rezervacijo','booking'],['importBooking','download','Uvozi potrditev','']].map(([a,i,l,v])=>'<li><button type="button" data-a="'+a+'" data-v="'+v+'" data-trip="'+t.id+'">'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'</ul>')},
+  quickAdd:()=>{const t=current()||primaryTrip(),camper=isCamper(t);sheet('Dodaj · '+t.name,'<ul class="menu">'+[['addItem','footprints','Aktivnost','activity'],['addExpense','receipt','Strošek',''],['editNote','pencil','Zapisek',''],['editMemory','camera','Spomin s fotografijo',''],['addSight','landmark','Atrakcijo',''],camper?['addItem','tent','Kamp ali PZA','stay']:['addItem','plane','Let','flight'],['addItem','ticket','Rezervacijo','booking'],['importBooking','download','Uvozi potrditev','']].map(([a,i,l,v])=>'<li><button type="button" data-a="'+a+'" data-v="'+v+'" data-trip="'+t.id+'">'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'</ul>')},
   addSight:el=>{const t=tripById(el.dataset.trip)||current()||primaryTrip();
     /* ob menjavi zaslona se list zapre, zato ga odpremo šele po njej */
     if(current()!==t){closeSheet();addEventListener('hashchange',()=>sightSheet(t),{once:true});go(th(t,'explore'))}else sightSheet(t)},
@@ -2447,10 +2462,12 @@ const A={
   editWish:el=>{const w=db.wishes.find(x=>x.id===el.dataset.id);formSheet(w?'Uredi željo':'Nova želja',[['name','Destinacija','text',null,{req:true}],['country','Država'],['note','Opombe','textarea']],w||{},v=>{if(w){if(w.name!==v.name)delete w.wiki;Object.assign(w,v)}else db.wishes.push({id:uid(),...v})},{bottom:w?'<button type="button" class="btn soft block" id="wphoto">'+icon('camera')+'Zamenjaj fotografijo</button>':'',del:w?()=>{db.wishes=db.wishes.filter(x=>x!==w)}:null});const b=dlg.querySelector('#wphoto');if(b)b.onclick=()=>photoSheet(w,w.name)},
   delWish:el=>{if(confirm('Odstranim željo?')){db.wishes=db.wishes.filter(x=>x.id!==el.dataset.id);commit()}},
   wishToTrip:el=>{const w=db.wishes.find(x=>x.id===el.dataset.id);tripForm(null,{name:w.name,destination:w.name,country:w.country||'',wiki:w.wiki,photo:w.photo})},
-  settings:()=>{sheet('Nastavitve',(window.PREVIEW?'<p class="warn">Predogled: delaš na ločeni kopiji. Delujoča aplikacija ostane nespremenjena.</p>':'')+'<p class="muted">Podatki so shranjeni samo v tem brskalniku. Redno izvozi kopijo.</p><button type="button" class="btn primary block" data-a="export">'+icon('download')+'Izvozi varnostno kopijo</button><label class="btn soft block filebtn">'+icon('upload')+'Obnovi iz kopije<input type="file" id="restore" accept=".json,application/json"></label>'+(db.trips.some(t=>t.demo)?'<button type="button" class="btn outline block" data-a="removeDemo">Odstrani demonstracijsko vsebino</button>':'<button type="button" class="btn outline block" data-a="demo">Dodaj vzorčno vsebino</button>')+'<button type="button" class="btn outline block" id="phtest">Preveri nalaganje fotografij</button><p class="muted" id="phres" role="status"></p><p class="credit">Ikone: Lucide (ISC). Zemljevid: Leaflet, © OpenStreetMap. Meje držav: Natural Earth. Fotografije: Wikimedia Commons, avtor in licenca sta navedena ob fotografiji.</p>');
+  settings:()=>{sheet('Nastavitve',(window.PREVIEW?'<p class="warn">Predogled: delaš na ločeni kopiji. Delujoča aplikacija ostane nespremenjena.</p>':'')+'<p class="muted">Podatki so shranjeni samo v tem brskalniku. Redno izvozi kopijo.</p><button type="button" class="btn primary block" data-a="export">'+icon('download')+'Izvozi varnostno kopijo</button><label class="btn soft block filebtn">'+icon('upload')+'Obnovi iz kopije<input type="file" id="restore" accept=".json,application/json"></label><label class="btn soft block filebtn">'+icon('plus')+'Dodaj potovanje iz datoteke<input type="file" id="addtrip" accept=".json,application/json"></label>'+(db.trips.some(t=>t.demo)?'<button type="button" class="btn outline block" data-a="removeDemo">Odstrani demonstracijsko vsebino</button>':'<button type="button" class="btn outline block" data-a="demo">Dodaj vzorčno vsebino</button>')+'<button type="button" class="btn outline block" id="phtest">Preveri nalaganje fotografij</button><p class="muted" id="phres" role="status"></p><p class="credit">Ikone: Lucide (ISC). Zemljevid: Leaflet, © OpenStreetMap. Meje držav: Natural Earth. Fotografije: Wikimedia Commons, avtor in licenca sta navedena ob fotografiji.</p>');
     dlg.querySelector('#restore').onchange=e=>importBackup(e.target.files[0]);
+    dlg.querySelector('#addtrip').onchange=e=>importBackup(e.target.files[0],true);
     dlg.querySelector('#phtest').onclick=async()=>{const out=dlg.querySelector('#phres');out.textContent='Preverjam …';out.textContent=await testPhotos()}},
   removeDemo:()=>{if(confirm('Odstranim samo demonstracijska potovanja in želje?')){removeDemo();closeSheet();go('#/home')}},
+  editNote:el=>{const t=tripById(el.dataset.trip)||current()||primaryTrip();noteForm(t,el.dataset.id,el.dataset.v||'')},
   snoozeBackup:()=>{db.backupSnooze=addDays(today(),7);commit()},
   export:()=>{db.lastBackup=today();persist();setTimeout(()=>{if(!dlg.open)render()});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupJson()],{type:'application/json'}));a.download='moja-potovanja-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Varnostna kopija je pripravljena.')}
 };
@@ -2458,17 +2475,34 @@ function backupJson(){
   const used={},s=JSON.stringify(db);for(const [k,v] of blobs) if(s.includes('idb:'+k)) used[k]=v;
   return JSON.stringify({...db,photoBlobs:used});
 }
-async function importBackup(file){
+/* pripravljeno potovanje se samo doda; obstoječega ne spremeni */
+function addTrips(trips){
+  const fresh=trips.filter(t=>t&&t.id&&Array.isArray(t.items)&&!db.trips.some(x=>x.id===t.id));
+  if(!fresh.length){toast('To potovanje je že dodano.');return}
+  if(fresh.some(t=>t.pinned)) for(const t of db.trips) t.pinned=false;
+  db.trips.push(...fresh); db=normalize(db); closeSheet(); persist(); go('#/t/'+fresh[0].id+'/home'); toast('Potovanje je dodano.');
+}
+async function importBackup(file,addOnly){
   if(!file)return;
   try{
     const j=JSON.parse(await file.text());
     if(!Array.isArray(j.trips)||!Array.isArray(j.wishes)) throw new Error();
+    if(j.tripPack) return addTrips(j.trips);
+    if(addOnly){toast('To je varnostna kopija. Zanjo uporabi »Obnovi iz kopije«.');return}
     if(!confirm('Trenutne podatke zamenjam s kopijo? Trenutno stanje se prej shrani kot rezerva.')) return;
     try{localStorage.setItem(KEY+'-pred-obnovo',JSON.stringify(db))}catch{}
     const pics=j.photoBlobs||{}; delete j.photoBlobs;
     if(idb){const tx=idb.transaction('photos','readwrite');for(const [k,v] of Object.entries(pics)){blobs.set(k,v);tx.objectStore('photos').put(v,k)}}
     db=normalize(j); closeSheet(); persist(); go('#/home'); toast('Kopija je obnovljena.');
   }catch{toast('Datoteka ni veljavna varnostna kopija.')}
+}
+function noteForm(t,id,date=''){
+  const x=t.extras.find(e=>e.id===id&&e.type==='note');
+  const days=[['','Splošno (brez dneva)'],...tripDays(t).map((d,i)=>[d,'Dan '+(i+1)+' · '+fmt(d)])];
+  const form=formSheet(x?'Zapisek':'Nov zapisek',[['note','Zapisek','textarea',null,{req:true,ph:'Ideje, naslovi, kode, kaj ne smemo pozabiti …'}],['name','Naslov (neobvezno)'],['date','Pripni na dan','select',days]],x||{date},v=>{
+    if(x) Object.assign(x,v); else t.extras.push({id:uid(),type:'note',done:false,...v});
+  },{del:x?()=>{t.extras=t.extras.filter(e=>e!==x)}:null});
+  form.elements.note.rows=8;
 }
 function expenseForm(t,e,preset={}){
   const links=[['','Brez povezave'],...t.items.filter(x=>['stay','booking','drive','flight'].includes(x.type)).map(x=>[x.id,x.name])];

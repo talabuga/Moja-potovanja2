@@ -1889,7 +1889,7 @@ function memoryThread(list,showTrip){
 </script>
 <script>'use strict';
 /* Zasloni znotraj potovanja */
-const ui={day:'',planMode:'day',reorder:false,exploreCat:'Vse',exploreKids:false,exploreRain:false,person:'',onlyOpen:false,costMode:'actual',van:'',mapDay:'',mapCat:'Vse',exploreGroup:false,stayFilter:'Vse'};
+const ui={day:'',planMode:'day',reorder:false,exploreCat:'Vse',exploreKids:false,exploreRain:false,person:'',onlyOpen:false,costMode:'actual',van:'',mapDay:'',mapCat:'Vse',exploreGroup:true,stayFilter:'Vse'};
 const TYPE_LABEL={flight:'Let',sight:'Ogled',activity:'Aktivnost',drive:'Vožnja',stay:'Prenočišče',booking:'Rezervacija'};
 const typeIcon=x=>x.type==='flight'?'plane':x.type==='drive'?'car':x.type==='stay'?(x.stayKind==='Kamp'?'tent':x.stayKind==='PZA'||x.stayKind==='Prosto parkiranje'?'caravan':'bed-double'):x.type==='booking'?'ticket':x.type==='sight'?'landmark':'footprints';
 const chips=(items,active,action)=>'<div class="chiprow">'+items.map(([v,l])=>btn(action,esc(l),'chip'+(v===active?' on':''),'data-v="'+esc(v)+'" aria-pressed="'+(v===active)+'"')).join('')+'</div>';

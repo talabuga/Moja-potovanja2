@@ -1319,19 +1319,94 @@ async function testPhotos(){
   if(!info) return 'Wikipedia je dosegljiva, fotografije pa ni vrnila.';
   return new Promise(res=>{const i=new Image();i.onload=()=>{failed.clear();render();res('Fotografije se nalagajo pravilno.')};i.onerror=()=>res('Iskanje deluje, slika pa se ne naloži. Odpri datoteko v Chromu.');i.src=info.url});
 }
+function sightSearchQueries(name, location) {
+  const clean = value => String(value || '').normalize('NFC').replace(/\s+/g,' ').trim();
+  const full = clean(name);
+  if (!full) return [];
+  const short = full.split(/[:–—]|\s+-\s+|\s+→\s+|\s+in\s+/i)[0].trim();
+  const town = clean(location).split(',').pop().replace(/\b\d{4,6}(-\d{3})?\b/g,'').trim();
+  const withTown = title => title && town && !title.toLowerCase().includes(town.toLowerCase()) ? title+' '+town : title;
+  return [...new Set([withTown(short),withTown(full),short,full].filter(Boolean))];
+}
+
+function photoMatchWords(value) {
+  const stop = new Set(['the','and','del','della','delle','dello','degli','dai','dei','dalla','pri','proti']);
+  return String(value || '').normalize('NFD').replace(/\p{Mark}/gu,'').toLowerCase()
+    .match(/[a-z0-9]{3,}/g)?.filter(word => !stop.has(word)) || [];
+}
+
+function matchesSightPhoto(title, name, location) {
+  const titleWords = new Set(photoMatchWords(title));
+  const short = sightSearchQueries(name,'')[0] || '';
+  const subject = [...new Set(photoMatchWords(short))];
+  const matched = subject.filter(word => titleWords.has(word));
+  const town = new Set(photoMatchWords(String(location || '').split(',').pop()));
+  const specific = matched.some(word => !town.has(word));
+  const sameTitle = subject.join(' ') === photoMatchWords(title).join(' ');
+  return Boolean(subject.length && (sameTitle || (specific && matched.length >= 2 && matched.length / subject.length >= 0.6)));
+}
+
+async function findSightPhoto(name, location) {
+  const queries = sightSearchQueries(name,location);
+  for (const q of queries.slice(0,2)) {
+    const results = await Promise.all(['it','en','sl'].map(async lang => {
+      try {
+        const response = await api('https://'+lang+'.wikipedia.org/w/api.php',{
+          action:'query',list:'search',srsearch:q,srlimit:'4',srnamespace:'0'
+        });
+        const titles = (response.query?.search || []).map(result => result.title)
+          .filter(title => matchesSightPhoto(title,name,location));
+        if (!titles.length) return null;
+        const photos = await fromWiki(lang,titles);
+        return titles.map(title => photos[title]).find(Boolean) || null;
+      } catch {
+        return null;
+      }
+    }));
+    const found = results.find(Boolean);
+    if (found) return found;
+  }
+  return null;
+}
+
 function wantPhoto(title){
   if(!title||photoCache[title]||failed.has(title)) return;
   wanted.add(title); clearTimeout(photoTimer); photoTimer=setTimeout(loadPhotos,60);
 }
 async function loadPhotos(){
-  if(photoBusy||!wanted.size) return; photoBusy=true; let got=false;
-  const batch=[...wanted].slice(0,20); batch.forEach(t=>wanted.delete(t));
+  if(photoBusy||!wanted.size) return;
+  photoBusy=true;
+  const batch=[...wanted].slice(0,20);
+  batch.forEach(t=>wanted.delete(t));
+  let got=false;
+  const paths = batch.map(key => {
+    const sight=key.startsWith('sight:') ? JSON.parse(key.slice(6)) : null;
+    return {key,sight,title:sight?'sl:'+sight[0]:key};
+  });
+  const remember=(key,photo)=>{
+    if(photo){photoCache[key]=photo;got=true}
+    else failed.add(key);
+  };
   try{
-    const res=await fetchTitles(batch);
-    for(const t of batch) if(res[t]){photoCache[t]=res[t];got=true} else failed.add(t);
-    try{localStorage.setItem(PHOTO_KEY,JSON.stringify(photoCache))}catch{}
-  }catch{ batch.forEach(t=>failed.add(t)) }
-  photoBusy=false; if(got) applyPhotos(); if(wanted.size) loadPhotos();
+    const exact=await fetchTitles([...new Set(paths.map(path=>path.title))]).catch(()=>({}));
+    const missing=[];
+    for(const {key,sight,title} of paths){
+      const photo=exact[title] || photoCache[title];
+      if(!photo && sight) missing.push({key,sight});
+      else remember(key,photo);
+    }
+    for(let i=0;i<missing.length;i+=3){
+      await Promise.all(missing.slice(i,i+3).map(async ({key,sight})=>{
+        remember(key,await findSightPhoto(...sight));
+      }));
+      if(got) applyPhotos();
+    }
+    if(got) try{localStorage.setItem(PHOTO_KEY,JSON.stringify(photoCache))}catch{}
+  }finally{
+    photoBusy=false;
+    if(got) applyPhotos();
+    if(wanted.size) loadPhotos();
+  }
 }
 window.addEventListener('online',()=>{failed.clear();if(typeof render==='function')render()});
 const PUGLIA_GUIDE_PHOTOS = {
@@ -1469,14 +1544,19 @@ const PUGLIA_GUIDE_PHOTOS = {
   }
 };
 /* Vir fotografije za potovanje, lokacijo, spomin ali željo */
-function photoTitle(o){if(o.wiki)return o.wiki;const own=o.destination?o.destination.split(/ in |,|&|·/)[0].trim():o.type==='sight'?o.name:'';return own?'sl:'+own:''}
+function photoTitle(o){
+  if(o.wiki)return o.wiki;
+  if(o.type==='sight'&&o.name)return 'sight:'+JSON.stringify([o.name,o.location||'']);
+  const destination=o.destination?.split(/ in |,|&|·/)[0].trim();
+  return destination?'sl:'+destination:'';
+}
 function photoInfo(o){
   if(!o) return null;
   const own=resolveSrc(o.photo);
   if(own) return {url:own,credit:o.photoCredit||null};
   const guidePhoto = PUGLIA_GUIDE_PHOTOS[o.id];
   if(guidePhoto?.url) return {url:guidePhoto.url,credit:guidePhoto};
-  const t=photoTitle(o), c=t&&photoCache[t];
+  const t=photoTitle(o), c=t&&(photoCache[t]||(o.type==='sight'&&!o.wiki&&photoCache['sl:'+o.name]));
   return c?{url:c.url,credit:c}:null;
 }
 /* <figure>: fotografija ali eleganten nadomestek, nikoli prazna barvna ploskev */
@@ -2422,7 +2502,7 @@ function itemForm(t,type,x,preset={},{info='',next=null}={}){
   if(type==='sight') dlg.querySelector('#lookup').onclick=()=>{
     const q=form.elements.name.value.trim(); if(!q) return toast('Najprej vpiši ime znamenitosti.');
     runSearch(q,dlg.querySelector('#lookres'),async r=>{form.querySelector('details.extra').open=true;const set=(k,val)=>{if(val&&!form.elements[k].value)form.elements[k].value=val};set('note',r.note);set('link',r.link);set('lat',r.lat);set('lon',r.lon);set('location',r.title);preset.wiki=r.wiki;if(x)x.wiki=r.wiki;
-      dlg.querySelector('#lookres').textContent='Dodajam podatke …';const o=await osmDetails(r);set('hours',o.hours);set('link',o.website);dlg.querySelector('#lookres').textContent='Podatki dodani'+(o.hours?' (odpiralni čas: OpenStreetMap)':'')+'. Preveri jih pred shranjevanjem.'});
+      dlg.querySelector('#lookres').textContent='Dodajam podatke …';const o=await osmDetails(r);set('hours',o.hours);set('link',o.website);dlg.querySelector('#lookres').textContent='Podatki dodani'+(o.hours?' (odpiralni čas: OpenStreetMap)':'')+'. Preveri jih pred shranjevanjem.'},form.elements.location.value);
   };
 }
 async function placeItem(x){
@@ -2453,10 +2533,15 @@ async function wikiSearch(q){
   if(good.length>=3) return good;
   return [...good,...(await run('en')).filter(r=>!good.some(g=>g.wiki===r.title))].slice(0,8);
 }
-async function runSearch(q,out,pick){
+async function runSearch(q,out,pick,location=''){
   out.innerHTML='<p class="muted">Iščem …</p>';
   try{
-    const r=await wikiSearch(q); out.innerHTML=r.length?'':'<p class="muted">Ni zadetkov. Vnesi ročno.</p>';
+    let r=[];
+    for(const query of [...new Set([q,...sightSearchQueries(q,location)])].slice(0,3)){
+      r=await wikiSearch(query);
+      if(r.length) break;
+    }
+    out.innerHTML=r.length?'':'<p class="muted">Ni zadetkov. Vnesi ročno.</p>';
     for(const p of r){const b=document.createElement('button');b.type='button';b.className='result';b.innerHTML=(p.thumb?'<img src="'+esc(p.thumb)+'" alt="">':'<span class="dot-ic">'+icon('landmark')+'</span>')+'<span><b>'+esc(p.title)+'</b><small>'+esc(p.note.slice(0,110))+'</small><small>Vir: Wikipedia ('+p.lang+')</small></span>';b.onclick=()=>pick(p);out.append(b)}
   }catch{out.innerHTML='<p class="muted">Spletni vir trenutno ni dosegljiv. Vnesi podatke ročno.</p>'}
 }

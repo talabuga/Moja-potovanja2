@@ -2783,6 +2783,234 @@ async function renderSharedTrip() {
   }
 }
 
+const PUGLIA_GUIDE_TRIP = 'bari26-trip';
+const PUGLIA_GUIDE = [
+  [
+    "cesena",
+    "Piazza del Popolo in Rocca Malatestiana",
+    "Fontana Masini, Cesena",
+    "Mesto",
+    "Če imate zjutraj čas, si oglejte trg s fontano in se po želji povzpnite do trdnjave. Za kratek postanek zadostuje že trg.",
+    "https://static-www.comune.cesena.fc.it/wp-content/uploads/2026/03/Locandina-passeggiata-a-CESENA-15-03-2026.pdf"
+  ],
+  [
+    "gradara",
+    "Gradara: sprehod pod gradom",
+    "Passeggiata degli Innamorati, Gradara",
+    "Narava",
+    "12. 12. po želji. Sprehod ob gradu; igra za otroke: poišči stolpe in izberi, v katerem bi živel.",
+    "https://www.gradara.org/wp-content/uploads/2025/06/Mappa_di_Gradara.pdf"
+  ],
+  [
+    "trabocchi",
+    "Via Verde: Fossacesia Marina proti Vallevò",
+    "Via Verde Costa dei Trabocchi, Fossacesia Marina",
+    "Narava",
+    "12. ali 13. 12. Začnite v Fossacesia Marina in hodite 20–30 minut v smeri Rocca San Giovanni, nato nazaj. Poiščite tri različne trabocche.",
+    "https://saporiabruzzo.it/percorsi-e-itinerari/sulla-verde-della-costa-dei-trabocchi-20689"
+  ],
+  [
+    "abbazia",
+    "Abbazia di San Giovanni in Venere",
+    "Abbazia di San Giovanni in Venere, Fossacesia",
+    "Razgled",
+    "13. 12. po želji. Razgled na obalo; kratek obisk cerkve ali postanek na ploščadi pred opatijo.",
+    ""
+  ],
+  [
+    "polignano",
+    "Ponte Borbonico in kip Domenica Modugna",
+    "Ponte Borbonico Lama Monachile, Polignano a Mare",
+    "Razgled",
+    "14. 12. Most nad Lama Monachile, nato po ulici do kipa pevca Volare in razgleda na pečine. Predlog za dopolnitev obstoječega ogleda Polignana.",
+    "https://www.polignando.com/it/cosa-visitare"
+  ],
+  [
+    "polignano-balconi",
+    "Razgledne terase v starem Polignanu",
+    "Centro storico, Polignano a Mare",
+    "Razgled",
+    "V starem mestnem jedru poiščite terase nad morjem. Starejši otrok naj izbere svoj najljubši razgled.",
+    "https://www.polignando.com/it/cosa-visitare"
+  ],
+  [
+    "san-vito",
+    "Pristanišče San Vito pri Polignanu",
+    "Abbazia di San Vito, Polignano a Mare",
+    "Narava",
+    "Rezervna ideja. Ribiški čolni pod opatijo in po želji kratek sprehod ob obali proti stolpu.",
+    "https://www.polignando.com/it/cosa-visitare"
+  ],
+  [
+    "monopoli",
+    "Porto Antico in Castello Carlo V",
+    "Castello Carlo V, Monopoli",
+    "Mesto",
+    "14. 12. Začnite pri modrih čolnih v starem pristanišču, nadaljujte mimo gradu in po obzidju. Otrok naj prešteje modre čolne.",
+    "https://www.comune.monopoli.ba.it/Vivere-il-Comune/Luoghi/Castello-Carlo-V"
+  ],
+  [
+    "monopoli-cala",
+    "Cala Porta Vecchia in katedrala",
+    "Cala Porta Vecchia, Monopoli",
+    "Mesto",
+    "Podaljšek sprehoda mimo obzidja do mestne plaže in katedrale. Pred spustom na plažo preverite dostop; občina je objavila obvestilo o delih.",
+    "https://www.comune.monopoli.ba.it/Vivere-il-Comune/Luoghi/Cala-Porta-Vecchia"
+  ],
+  [
+    "bari-arco",
+    "Strada Arco Basso in Castello Svevo",
+    "Strada Arco Basso, Bari",
+    "Mesto",
+    "15. 12. Začnite pri gradu in nadaljujte v ulico orecchiett. Če izdelovalk testenin ni zunaj, nadaljujte po starem mestu. Focaccia je dober postanek za malico.",
+    "https://visitabari.com/bari-walking-tour/"
+  ],
+  [
+    "bari-basilica",
+    "Basilica di San Nicola in Cattedrale di San Sabino",
+    "Basilica di San Nicola, Bari",
+    "Znamenitost",
+    "Ogled bazilike in po želji še katedrale na poti skozi Bari Vecchia. Otroku povej zgodbo o sv. Miklavžu in naj poišče njegovo upodobitev.",
+    "https://www.italia.it/it/puglia/bari/bari-vecchia"
+  ],
+  [
+    "bari-piazze",
+    "Piazza Mercantile, Piazza del Ferrarese in obala",
+    "Piazza Mercantile, Bari",
+    "Mesto",
+    "Od Piazza Mercantile do Piazza del Ferrarese in ob morju. Igra: najdi testenine v obliki ušes, barko in upodobitev sv. Miklavža.",
+    "https://visitabari.com/en/things-to-do-in-bari/"
+  ],
+  [
+    "bari-museo",
+    "Museo di Scienze della Terra",
+    "Museo di Scienze della Terra, Bari",
+    "Muzej",
+    "Rezervna ideja za dež. Fosili in razvoj življenja. Pred obiskom preverite termin pri univerzi.",
+    "https://www.uniba.it/it/ateneo/sedi-strutture/sima/visite-e-prenotazioni/prenotazioni"
+  ],
+  [
+    "matera-grotta",
+    "Casa Grotta di Vico Solitario",
+    "Casa Grotta di Vico Solitario, Matera",
+    "Muzej",
+    "16. 12. Opremljena jamska hiša. Otroka vprašaj, kje bi spal in kje bi živela žival.",
+    "https://www.casagrotta.it/tariffe-e-orari/"
+  ],
+  [
+    "matera-pascoli",
+    "Piazza Pascoli in razgled na Sassi",
+    "Piazza Giovanni Pascoli, Matera",
+    "Razgled",
+    "16. 12. Kratek večerni postanek za pogled na osvetljeno Matero. Po želji podaljšajte sprehod do San Pietro Caveoso.",
+    ""
+  ],
+  [
+    "matera-natura",
+    "Sentiero Natura iz Jazzo Gattini",
+    "Centro Visite Jazzo Gattini, Matera",
+    "Narava",
+    "17. 12. Približno 600 m razglednega odseka nasproti Sassi. Z mlajšim je priročna nosilka. Center ima objavljen zimski začetek ob 10.00. Krajša možnost za obstoječi pohod.",
+    "https://www.parcomurgia.it/iti_dettaglio.php?id_iti=1856"
+  ],
+  [
+    "alberobello-aia",
+    "Rione Aia Piccola in Belvedere Santa Lucia",
+    "Belvedere Santa Lucia, Alberobello",
+    "Razgled",
+    "17. 12. Najprej razgled na strehe, nato mirnejši predel Aia Piccola. Naj starejši poišče bele simbole na strehah in izbere svojega.",
+    "https://www.comune.alberobello.ba.it/vivere-il-comune/luoghi/belvedere-santa-lucia/"
+  ],
+  [
+    "alberobello-sovrano",
+    "Trullo Sovrano",
+    "Piazza Sacramento 10, Alberobello",
+    "Muzej",
+    "Kratek ogled trulla tudi od znotraj, če imate pred lučkami še čas. V Rione Monti lahko poiščete še cerkev v obliki trulla.",
+    "https://www.comune.alberobello.ba.it/vivere-il-comune/luoghi/trullo-sovrano/"
+  ],
+  [
+    "locorotondo",
+    "Cummerse in razgled z Via Nardelli",
+    "Via Nardelli, Locorotondo",
+    "Razgled",
+    "18. 12. Pred lučkami po belih ulicah poiščite hiške s strmimi strehami, imenovane cummerse. Via Nardelli ima razgled na Valle d’Itria.",
+    "https://www.italia.it/it/puglia/bari/locorotondo"
+  ],
+  [
+    "guaceto",
+    "Torre Guaceto: od plaže Punta Penna Grossa",
+    "Spiaggia Punta Penna Grossa, Carovigno",
+    "Narava",
+    "20. 12. Za obalni sprehod uporabite dostop pri plaži Punta Penna Grossa. Celotna opisana krožna pot je 6 km in približno 2,5 ure. Če greste še v Ostuni, izberite poljuben krajši odsek.",
+    "https://www.slowfood.it/slowfood-travel/torre-guaceto/itinerario-a-piedi-di-2-ore-riserva-di-torre-guaceto/"
+  ],
+  [
+    "ostuni",
+    "Ostuni: trg, katedrala in Arco Scoppa",
+    "Piazza della Libertà, Ostuni",
+    "Mesto",
+    "20. 12. po želji. Od Piazza della Libertà po ulici Via Cattedrale do katedrale in kamnitega loka. Če je po pohodu še energija, podaljšajte do razgleda z Viale Oronzo Quaranta.",
+    "https://urpcomunediostuni.it/turismo/turismo_011_it.html"
+  ],
+  [
+    "pescara",
+    "Ponte del Mare in Nave di Cascella",
+    "Ponte del Mare, Pescara",
+    "Razgled",
+    "21. 12. Kratek postanek po vožnji. Prečkajte peš del mostu ali izberite krajši sprehod ob obali pri kamniti ladji Nave di Cascella.",
+    "https://www.comune.pescara.it/vivere-il-comune/luoghi/ponte-del-mare/"
+  ],
+  [
+    "cesenatico-parco",
+    "Parco di Levante: igrišči in ribniki",
+    "Parco di Levante, Cesenatico",
+    "Narava",
+    "22. 12. Dve igrišči in dva ribnika z vodnimi pticami. Sprostitev po vožnji, nato ob mraku jaslice na čolnih.",
+    "https://visitcesenatico.it/esplora-cesenatico/luoghi/parco-pubblico-di-levante/"
+  ],
+  [
+    "cesenatico-canale",
+    "Porto Canale in zgodovinski čolni",
+    "Porto Canale Leonardesco, Cesenatico",
+    "Mesto",
+    "22. 12. Sprehod ob kanalu po obeh bregovih. Otroka naj na plavajočih jaslicah poiščeta najljubši čoln. Objavljeni program za 22. 12. ne navaja glavnih božičnih sejmov.",
+    "https://visitcesenatico.it/esplora-cesenatico/articoli/presepe-della-marineria-il-presepe-galleggiante"
+  ]
+];
+
+function newPugliaSights(trip) {
+  const known = new Set(trip.items.map(item => item.id));
+  return PUGLIA_GUIDE.filter(([key]) => !known.has('puglia-guide-'+key))
+    .map(([key,name,location,category,note,link]) => ({
+      id:'puglia-guide-'+key, type:'sight', name, location, category, note, link,
+      date:'', time:'', kids:'Da', priority:'Priporočeno'
+    }));
+}
+
+function renderPugliaGuide() {
+  const trip = tripById(PUGLIA_GUIDE_TRIP);
+  const items = trip ? newPugliaSights(trip) : [];
+  document.getElementById('nav').hidden = true;
+  app.innerHTML = '<main class="screen">'+header('Ogledi za Božič v Puglii','Dopolnitve za Plan A','','#/trips')+
+    (!trip ? '<div class="card"><p>Odpri to povezavo v istem brskalniku, kjer je shranjeno potovanje Božič v Puglii.</p></div>' :
+     !items.length ? '<div class="card"><p>Vsi ogledi so že dodani.</p><a href="'+th(trip,'explore')+'">Odpri Razišči</a></div>' :
+     '<div class="card"><p>V potovanje '+esc(trip.name)+' lahko dodaš '+items.length+
+     ' predlogov brez datuma. Dneve lahko izbereš pozneje v zavihku Razišči.</p>'+
+     '<button type="button" class="btn primary block" id="add-puglia-guide">Dodaj v Razišči</button></div>'+
+     groupByTown(items).map(([town,places])=>'<section class="card"><h2>'+esc(town)+'</h2><ul class="shared-rows">'+
+       places.map(place=>sharedTripRow({title:place.name,details:place.note})).join('')+'</ul></section>').join(''))+'</main>';
+  const button = document.getElementById('add-puglia-guide');
+  if (button) button.onclick = () => {
+    const additions = newPugliaSights(trip);
+    const previous = trip.items;
+    trip.items = [...previous,...additions];
+    if (!persist()) {trip.items = previous;return}
+    go(th(trip,'explore'));
+    toast('V Razišči dodanih ogledov: '+additions.length);
+  };
+}
+
 function route(){
   const p=location.hash.replace(/^#\//,'').split('/');
   if(p[0]==='t') return {tid:p[1],page:p[2]||'home',item:p[3]};
@@ -2794,6 +3022,7 @@ const GTAB={wishes:'trips',world:'memories'};
 const tripNav=t=>[['home','house','Domov'],['plan','calendar-days','Načrt'],['explore','compass','Razišči'],isCamper(t)?['camper','caravan','Avtodom']:['booking','ticket','Rezervacije'],['more','menu','Več']];
 let lastHash=null;
 function render(){
+  if(location.hash==='#/dodaj-puglia'){renderPugliaGuide();return}
   if(location.hash.startsWith(SHARE_PREFIX)){renderSharedTrip();return}
   const r=route(), t=r.tid&&tripById(r.tid);
   if(r.tid&&!t){location.replace('#/trips');return}

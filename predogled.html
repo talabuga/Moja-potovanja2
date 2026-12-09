@@ -1986,6 +1986,7 @@ const TRIP={
     else m.find(x=>x[0]==='booking')[2]='Rezervacije';
     if(isRoad(t)) m.push(['road','route','Na cesti',km_(tripKm(t))+' km']);
     return header('Več',t.name,iconBtn('tripMenu','ellipsis','Možnosti potovanja','data-id="'+t.id+'"'),th(t))+
+     '<div class="importrow">'+btn('shareTrip','Deli potovanje','btn soft block')+'</div>'+
      '<div class="tiles">'+m.map(([k,i,l,n])=>'<a href="'+th(t,k)+'">'+icon(i)+'<b>'+l+'</b><small>'+n+'</small></a>').join('')+'</div>';
   },
 
@@ -2390,6 +2391,7 @@ const menuSheet=(title,rows)=>sheet(title,'<ul class="menu">'+rows.map(([a,i,l,v
 /* ---------- akcije ---------- */
 const current=()=>tripById(route().tid);
 const A={
+  shareTrip:()=>tripShareSheet(current()),
   newTrip:()=>tripForm(),
   vanLog:el=>vanSheet(tripById(el.dataset.trip)||current(),el.dataset.v),
   vanUndo:el=>{const t=current();if(!confirm('Izbrišem ta zapis?'))return;vanStore(t).vanLog=vanLogOf(t).filter(e=>e.id!==el.dataset.id);commit()},
@@ -2545,6 +2547,146 @@ function memoryForm(t,id){
 </script>
 <script>'use strict';
 const app=document.getElementById('app');
+const SHARE_PREFIX = '#/deljeno/';
+const SHARE_MAX_LINK = 24000;
+const SHARE_MAX_TEXT = 160000;
+
+function tripShareText(trip, includePlan, includeCosts) {
+  const lines = [trip.name, [trip.destination, range(trip.start, trip.end)].filter(Boolean).join(' · ')];
+  if (includePlan) {
+    lines.push('', 'NAČRT IN KRAJI');
+    const items = [...trip.items].sort((a, b) =>
+      String(a.date || '9999').localeCompare(String(b.date || '9999')) ||
+      String(a.time || '').localeCompare(String(b.time || '')));
+    if (!items.length) lines.push('Ni vnosov.');
+    for (const item of items) {
+      const place = [item.from, item.location].filter(Boolean).join(' → ');
+      lines.push([
+        item.date ? fmt(item.date) : 'Brez datuma',
+        item.time, TYPE_LABEL[item.type], item.name, place,
+        item.end && 'do ' + fmt(item.end), item.km && km_(num(item.km)) + ' km',
+        isAlt(item) && 'Alternativa'
+      ].filter(Boolean).join(' · '));
+    }
+  }
+  if (includeCosts) {
+    lines.push('', 'STROŠKI', 'Porabljeno: ' + money(spent(trip)),
+      'Še predvideno: ' + money(upcomingCosts(trip)));
+    if (num(trip.budget)) lines.push('Proračun: ' + money(trip.budget));
+    for (const expense of trip.expenses) {
+      lines.push([fmt(expense.date), expense.name, expense.category,
+        money(expense.amount, expense.currency), expense.planned && 'Predvideno']
+        .filter(Boolean).join(' · '));
+    }
+    for (const item of trip.items.filter(item => !isAlt(item))) {
+      const remaining = plannedOf(item) - paidFor(trip, item);
+      if (remaining > 0) lines.push([item.name, money(remaining), 'Še neplačano'].join(' · '));
+    }
+  }
+  return lines.join('\n');
+}
+
+async function makeTripShareLink(summary) {
+  const bytes = new TextEncoder().encode(summary);
+  if (bytes.length > SHARE_MAX_TEXT) throw new Error('Pregled je predolg. Izberi manj vsebine.');
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+  const compressed = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (compressed.length > SHARE_MAX_LINK * 3 / 4) throw new Error('Pregled je predolg. Izberi manj vsebine.');
+  const code = btoa(String.fromCharCode(...compressed)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const url = new URL(location.href);
+  url.hash = SHARE_PREFIX + code;
+  if (url.href.length > SHARE_MAX_LINK) throw new Error('Pregled je predolg. Izberi manj vsebine.');
+  return url.href;
+}
+
+async function readTripShare(code) {
+  if (!/^[\w-]+$/.test(code) || code.length > SHARE_MAX_LINK) throw new Error('Neveljavna povezava.');
+  const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  let summary = '', size = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) return summary + decoder.decode();
+      size += value.length;
+      if (size > SHARE_MAX_TEXT) throw new Error('Pregled je predolg.');
+      summary += decoder.decode(value, {stream:true});
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+
+function tripShareSheet(trip) {
+  sheet('Deli potovanje', '<p class="muted">Vsak, ki ima povezavo, vidi izbrano vsebino. Povezava vsebuje posnetek trenutnih podatkov.</p>'+
+    '<p><label><input id="share-plan" type="checkbox" checked> Načrt in kraji</label></p>'+
+    '<p><label><input id="share-costs" type="checkbox"> Stroški</label></p>'+
+    '<details><summary>Predogled vsebine povezave</summary><pre id="share-preview" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>'+
+    '<button type="button" class="btn primary block" id="share-create">Ustvari povezavo</button>'+
+    '<div id="share-result" hidden><label for="share-url">Povezava do potovanja</label>'+
+    '<input id="share-url" type="url" readonly style="width:100%">'+
+    '<button type="button" class="btn soft block" id="share-copy">Kopiraj povezavo</button></div>'+
+    '<p id="share-status" class="muted" role="status"></p>');
+  const plan = dlg.querySelector('#share-plan'), costs = dlg.querySelector('#share-costs');
+  const create = dlg.querySelector('#share-create'), preview = dlg.querySelector('#share-preview');
+  const result = dlg.querySelector('#share-result'), input = dlg.querySelector('#share-url');
+  const status = dlg.querySelector('#share-status');
+  const refresh = () => {
+    dirty = false;
+    preview.textContent = tripShareText(trip, plan.checked, costs.checked);
+    create.disabled = !plan.checked && !costs.checked;
+    result.hidden = true;
+    status.textContent = '';
+  };
+  plan.onchange = costs.onchange = refresh;
+  refresh();
+  create.onclick = async () => {
+    const summary = preview.textContent;
+    plan.disabled = costs.disabled = create.disabled = true;
+    result.hidden = true;
+    status.textContent = 'Ustvarjam povezavo …';
+    try {
+      input.value = await makeTripShareLink(summary);
+      result.hidden = false;
+      status.textContent = '';
+    } catch (error) {
+      status.textContent = error.message || 'Povezave ni bilo mogoče ustvariti.';
+    } finally {
+      plan.disabled = costs.disabled = create.disabled = false;
+    }
+  };
+  dlg.querySelector('#share-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(input.value);
+      status.textContent = 'Povezava je kopirana.';
+    } catch {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, input.value.length);
+      status.textContent = 'Kopiraj označeno povezavo.';
+    }
+  };
+}
+
+async function renderSharedTrip() {
+  const hash = location.hash;
+  document.getElementById('nav').hidden = true;
+  app.innerHTML = '<main class="screen"><div class="card"><h1>Deljeno potovanje</h1>'+
+    '<p id="shared-status" role="status">Odpiram pregled …</p>'+
+    '<pre id="shared-trip" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre>'+
+    '<a href="#/trips">Moja potovanja</a></div></main>';
+  const status = document.getElementById('shared-status');
+  try {
+    const summary = await readTripShare(hash.slice(SHARE_PREFIX.length));
+    if (location.hash !== hash) return;
+    document.getElementById('shared-trip').textContent = summary;
+    status.textContent = 'Posnetek potovanja za ogled';
+  } catch {
+    status.textContent = 'Povezava je neveljavna ali nepopolna.';
+  }
+}
+
 function route(){
   const p=location.hash.replace(/^#\//,'').split('/');
   if(p[0]==='t') return {tid:p[1],page:p[2]||'home',item:p[3]};
@@ -2556,6 +2698,7 @@ const GTAB={wishes:'trips',world:'memories'};
 const tripNav=t=>[['home','house','Domov'],['plan','calendar-days','Načrt'],['explore','compass','Razišči'],isCamper(t)?['camper','caravan','Avtodom']:['booking','ticket','Rezervacije'],['more','menu','Več']];
 let lastHash=null;
 function render(){
+  if(location.hash.startsWith(SHARE_PREFIX)){renderSharedTrip();return}
   const r=route(), t=r.tid&&tripById(r.tid);
   if(r.tid&&!t){location.replace('#/trips');return}
   const y=window.scrollY, same=lastHash===location.hash;

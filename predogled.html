@@ -1770,7 +1770,7 @@ const dayNotes=(t,d)=>{const a=notesOf(t).filter(x=>x.date===d);return a.length?
 const fab=()=>btn('quickAdd',icon('plus')+'Dodaj','fab');
 function heroPhoto(t,inTrip){
   return '<div class="hero">'+(route().tid?ph(t,'hero-ph',KIND_ICON[t.kind]):'<a href="'+th(t)+'" aria-label="Odpri potovanje">'+ph(t,'hero-ph',KIND_ICON[t.kind])+'</a>')+
-    '<div class="hero-pill">'+iconBtn('shareTrip','share','Deli povzetek','data-id="'+t.id+'"')+iconBtn('pinTrip','bookmark',t.pinned?'Odpni z domačega zaslona':'Pripni na domači zaslon','data-id="'+t.id+'" aria-pressed="'+!!t.pinned+'"')+'</div></div>';
+    '<div class="hero-pill">'+iconBtn('shareTrip','share','Deli potovanje','data-id="'+t.id+'"')+iconBtn('pinTrip','bookmark',t.pinned?'Odpni z domačega zaslona':'Pripni na domači zaslon','data-id="'+t.id+'" aria-pressed="'+!!t.pinned+'"')+'</div></div>';
 }
 const openChip=t=>route().tid?'':'<a class="openchip" href="'+th(t)+'">Odpri potovanje'+icon('chevron-right')+'</a>';
 const greeting=()=>{const h=new Date().getHours();return h<11?'Dobro jutro':h<18?'Dober dan':'Dober večer'};
@@ -2397,7 +2397,10 @@ const menuSheet=(title,rows)=>sheet(title,'<ul class="menu">'+rows.map(([a,i,l,v
 /* ---------- akcije ---------- */
 const current=()=>tripById(route().tid);
 const A={
-  shareTrip:()=>tripShareSheet(current()),
+  shareTrip:el=>{
+    const trip = el.dataset.id ? tripById(el.dataset.id) : current();
+    if (trip) tripShareSheet(trip);
+  },
   newTrip:()=>tripForm(),
   vanLog:el=>vanSheet(tripById(el.dataset.trip)||current(),el.dataset.v),
   vanUndo:el=>{const t=current();if(!confirm('Izbrišem ta zapis?'))return;vanStore(t).vanLog=vanLogOf(t).filter(e=>e.id!==el.dataset.id);commit()},
@@ -2414,8 +2417,6 @@ const A={
   delTrip:el=>{const t=tripById(el.dataset.id);if(!confirm('Izbrišem potovanje »'+t.name+'« in vse njegove vnose?'))return;db.trips=db.trips.filter(x=>x!==t);closeSheet();persist();go('#/trips')},
   pinTrip:el=>{const t=tripById(el.dataset.id),on=!t.pinned;for(const x of db.trips)delete x.pinned;if(on)t.pinned=true;commit();toast(on?'Pripeto na domači zaslon.':'Odpeto.')},
   changeCover:el=>{const t=tripById(el.dataset.id);photoSheet(t,t.destination||t.name)},
-  shareTrip:async el=>{const t=tripById(el.dataset.id),text=t.name+' · '+range(t.start,t.end)+'\n'+t.items.filter(x=>x.type==='sight'&&x.date).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>fmt(x.date,{day:'numeric',month:'numeric'})+' '+x.name).join('\n');
-    try{if(navigator.share)await navigator.share({title:t.name,text});else{await navigator.clipboard.writeText(text);toast('Povzetek je kopiran.')}}catch{}},
   copy:async el=>{try{await navigator.clipboard.writeText(el.dataset.v);toast('Kopirano: '+el.dataset.v)}catch{toast(el.dataset.v)}},
   toggleDone:el=>{const x=current()?.items.find(i=>i.id===el.dataset.id)||primaryTrip().items.find(i=>i.id===el.dataset.id);x.done=!x.done;commit()},
   addItem:el=>itemForm(current()||primaryTrip(),el.dataset.v,null,el.dataset.date?{date:el.dataset.date}:{}),

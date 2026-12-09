@@ -1106,6 +1106,12 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 .note span{display:block;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .home-rest .notes{margin-top:0}
 .renamep{display:block;width:fit-content;margin:0 16px 10px auto}
+/* pogled deljenega potovanja */
+.shared-rows{list-style:none;padding:0;margin:0}
+.shared-rows li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0;overflow-wrap:anywhere}
+.shared-rows li+li{border-top:1px solid var(--line)}
+.shared-rows small{display:block;color:var(--muted);margin-top:4px}
+.shared-rows strong{flex:none}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -2551,39 +2557,93 @@ const SHARE_PREFIX = '#/deljeno/';
 const SHARE_MAX_LINK = 24000;
 const SHARE_MAX_TEXT = 160000;
 
-function tripShareText(trip, includePlan, includeCosts) {
-  const lines = [trip.name, [trip.destination, range(trip.start, trip.end)].filter(Boolean).join(' · ')];
+function tripShareSnapshot(trip, includePlan, includeCosts) {
+  const snapshot = {
+    version: 1,
+    name: trip.name,
+    subtitle: [trip.destination, range(trip.start, trip.end)].filter(Boolean).join(' · ')
+  };
   if (includePlan) {
-    lines.push('', 'NAČRT IN KRAJI');
+    snapshot.plan = [];
+    snapshot.bookings = [];
     const items = [...trip.items].sort((a, b) =>
       String(a.date || '9999').localeCompare(String(b.date || '9999')) ||
       String(a.time || '').localeCompare(String(b.time || '')));
-    if (!items.length) lines.push('Ni vnosov.');
     for (const item of items) {
-      const place = [item.from, item.location].filter(Boolean).join(' → ');
-      lines.push([
-        item.date ? fmt(item.date) : 'Brez datuma',
-        item.time, TYPE_LABEL[item.type], item.name, place,
-        item.end && 'do ' + fmt(item.end), item.km && km_(num(item.km)) + ' km',
-        isAlt(item) && 'Alternativa'
-      ].filter(Boolean).join(' · '));
+      const row = {
+        title: item.name || TYPE_LABEL[item.type] || 'Vnos',
+        date: item.date || '',
+        details: [item.time, TYPE_LABEL[item.type],
+          [item.from, item.location].filter(Boolean).join(' → '),
+          item.end && 'do ' + fmt(item.end), item.km && km_(num(item.km)) + ' km',
+          isAlt(item) && 'Alternativa'].filter(Boolean).join(' · ')
+      };
+      snapshot.plan.push(row);
+      if (['stay', 'flight', 'booking'].includes(item.type)) snapshot.bookings.push(row);
     }
   }
   if (includeCosts) {
-    lines.push('', 'STROŠKI', 'Porabljeno: ' + money(spent(trip)),
-      'Še predvideno: ' + money(upcomingCosts(trip)));
-    if (num(trip.budget)) lines.push('Proračun: ' + money(trip.budget));
-    for (const expense of trip.expenses) {
-      lines.push([fmt(expense.date), expense.name, expense.category,
-        money(expense.amount, expense.currency), expense.planned && 'Predvideno']
-        .filter(Boolean).join(' · '));
-    }
+    snapshot.totals = [
+      {title:'Porabljeno', value:money(spent(trip))},
+      {title:'Še predvideno', value:money(upcomingCosts(trip))}
+    ];
+    if (num(trip.budget)) snapshot.totals.push({title:'Proračun', value:money(trip.budget)});
+    snapshot.costs = trip.expenses.map(expense => ({
+      title: expense.name || 'Strošek',
+      details: [fmt(expense.date), expense.category, expense.planned ? 'Predvideno' : 'Dejanski strošek'].filter(Boolean).join(' · '),
+      value: money(expense.amount, expense.currency)
+    }));
     for (const item of trip.items.filter(item => !isAlt(item))) {
       const remaining = plannedOf(item) - paidFor(trip, item);
-      if (remaining > 0) lines.push([item.name, money(remaining), 'Še neplačano'].join(' · '));
+      if (remaining > 0) snapshot.costs.push({title:item.name || 'Rezervacija', details:'Še neplačano', value:money(remaining)});
     }
   }
-  return lines.join('\n');
+  return snapshot;
+}
+
+const SHARED_SECTIONS = [['plan','Načrt'], ['bookings','Rezervacije'], ['costs','Stroški']];
+
+function sharedTripRows(rows, byDate=false) {
+  if (!rows.length) return '<div class="card"><p class="muted">V tem zavihku še ni vnosov.</p></div>';
+  if (!byDate) return '<div class="card"><ul class="shared-rows">'+rows.map(sharedTripRow).join('')+'</ul></div>';
+  const days = new Map();
+  for (const row of rows) {
+    const date = row.date || '';
+    if (!days.has(date)) days.set(date, []);
+    days.get(date).push(row);
+  }
+  return [...days].map(([date, entries]) =>
+    '<section class="card"><h2>'+esc(fmt(date,{weekday:'long',day:'numeric',month:'long'}) || 'Brez datuma')+
+    '</h2><ul class="shared-rows">'+entries.map(sharedTripRow).join('')+'</ul></section>').join('');
+}
+
+function sharedTripRow(row) {
+  return '<li><div><b>'+esc(row.title)+'</b>'+
+    (row.details?'<small>'+esc(row.details)+'</small>':'')+'</div>'+
+    (row.value?'<strong>'+esc(row.value)+'</strong>':'')+'</li>';
+}
+
+function showSharedTripSnapshot(snapshot, screen) {
+  const sections = SHARED_SECTIONS.filter(([key]) => Array.isArray(snapshot[key]));
+  if (!sections.length || typeof snapshot.name !== 'string') throw new Error('Neveljavna povezava.');
+  screen.innerHTML = header(snapshot.name, snapshot.subtitle || '', '', '#/trips')+
+    '<div class="seg shared-tabs" role="group" aria-label="Pogledi potovanja">'+sections.map(([key,label]) =>
+      '<button type="button" aria-pressed="false" data-shared-page="'+key+'">'+label+'</button>').join('')+
+    '</div><div class="shared-content"></div>';
+  const buttons = [...screen.querySelectorAll('[data-shared-page]')];
+  const content = screen.querySelector('.shared-content');
+  const select = key => {
+    for (const button of buttons) {
+      const active = button.dataset.sharedPage === key;
+      button.classList.toggle('on',active);
+      button.setAttribute('aria-pressed',String(active));
+    }
+    content.innerHTML = (key==='costs' && Array.isArray(snapshot.totals)
+      ? '<section class="card"><h2>Pregled stroškov</h2><ul class="shared-rows">'+snapshot.totals.map(sharedTripRow).join('')+'</ul></section>' : '')+
+      sharedTripRows(snapshot[key], key!=='costs');
+  };
+  buttons.forEach(button => button.onclick = () => select(button.dataset.sharedPage));
+  select(sections[0][0]);
 }
 
 async function makeTripShareLink(summary) {
@@ -2632,9 +2692,15 @@ function tripShareSheet(trip) {
   const create = dlg.querySelector('#share-create'), preview = dlg.querySelector('#share-preview');
   const result = dlg.querySelector('#share-result'), input = dlg.querySelector('#share-url');
   const status = dlg.querySelector('#share-status');
+  let snapshot;
   const refresh = () => {
     dirty = false;
-    preview.textContent = tripShareText(trip, plan.checked, costs.checked);
+    snapshot = tripShareSnapshot(trip, plan.checked, costs.checked);
+    preview.textContent = [snapshot.name, snapshot.subtitle, ...SHARED_SECTIONS.flatMap(([key,label]) => {
+      if (!snapshot[key]) return [];
+      const rows = key==='costs' ? [...snapshot.totals,...snapshot.costs] : snapshot[key];
+      return ['',label,...rows.map(row => [fmt(row.date),row.title,row.details,row.value].filter(Boolean).join(' · '))];
+    })].join('\n');
     create.disabled = !plan.checked && !costs.checked;
     result.hidden = true;
     status.textContent = '';
@@ -2642,7 +2708,7 @@ function tripShareSheet(trip) {
   plan.onchange = costs.onchange = refresh;
   refresh();
   create.onclick = async () => {
-    const summary = preview.textContent;
+    const summary = JSON.stringify(snapshot);
     plan.disabled = costs.disabled = create.disabled = true;
     result.hidden = true;
     status.textContent = 'Ustvarjam povezavo …';
@@ -2680,10 +2746,17 @@ async function renderSharedTrip() {
   try {
     const summary = await readTripShare(hash.slice(SHARE_PREFIX.length));
     if (location.hash !== hash) return;
-    document.getElementById('shared-trip').textContent = summary;
-    status.textContent = 'Posnetek potovanja za ogled';
+    if (summary.startsWith('{')) {
+      const snapshot = JSON.parse(summary);
+      if (snapshot.version !== 1) throw new Error('Neveljavna povezava.');
+      showSharedTripSnapshot(snapshot, app.querySelector('main'));
+    } else {
+      document.getElementById('shared-trip').textContent = summary;
+      status.textContent = 'Posnetek potovanja za ogled';
+    }
   } catch {
-    status.textContent = 'Povezava je neveljavna ali nepopolna.';
+    if (status.isConnected) status.textContent = 'Povezava je neveljavna ali nepopolna.';
+    else app.querySelector('main').textContent = 'Povezava je neveljavna ali nepopolna.';
   }
 }
 

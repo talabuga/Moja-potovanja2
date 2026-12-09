@@ -735,8 +735,6 @@ small{font-size:12px;color:var(--muted)}
 /* domov (referenca: Neapelj) */
 .hero{position:relative;margin:0 var(--pad)}
 .hero-ph{aspect-ratio:16/9.4;border-radius:18px 18px 0 0}
-.hero-pill{position:absolute;top:10px;right:10px;display:flex;background:rgba(60,48,50,.55);backdrop-filter:blur(8px);border-radius:99px;padding:0 4px;color:#fff}
-.hero-pill .iconbtn{color:#fff;width:38px;height:34px}.hero-pill [aria-pressed=true] .i{fill:#fff}
 .banner{margin:0 var(--pad);background:var(--bordeaux);color:#fff;border-radius:0 0 18px 18px;padding:13px 16px 15px}
 .banner small{display:block;color:#F3DDE4;text-transform:uppercase;font-size:12px}
 .banner h2{font-size:21px;margin:5px 0 4px;line-height:1.2}
@@ -937,8 +935,6 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--bordeaux);flex:no
 .book{padding:0 var(--pad)}.book .cover{text-align:center;padding-bottom:12px}.book-cover{aspect-ratio:3/3.3;border-radius:6px;margin-bottom:16px}.book h1{font:600 36px/1.05 var(--serif);margin:5px 0}.book article{margin-top:30px;break-inside:avoid}.book h2{font:600 27px/1.15 var(--serif);margin-bottom:8px}.book-ph{aspect-ratio:3/2}.book article p{white-space:pre-wrap;margin-top:9px}.book-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.book-grid .ph{aspect-ratio:1}.book article ul{columns:2}.book .stats{margin-inline:0}
 
 /* vstop v potovanje, avtodom, ploščice */
-.openchip{position:relative;z-index:1;display:flex;align-items:center;gap:2px;width:max-content;margin:-46px 0 12px auto;right:calc(var(--pad) + 10px);background:#fff;color:var(--wine);font-weight:600;font-size:13px;border-radius:99px;padding:7px 9px 7px 14px;box-shadow:0 3px 12px rgba(0,0,0,.2)}.openchip .i{width:16px;height:16px}
-.openchip+.banner{margin-top:0}
 .camperline{margin-top:0;border-top:0}
 .stayline+.camperline{margin-top:0}.shortcuts+.camperline{margin-top:16px;border-top:1px solid var(--line)}
 .feature{display:block;position:relative;margin:2px var(--pad) 0;border-radius:var(--r);overflow:hidden}
@@ -1002,7 +998,6 @@ html,body,.screen,dialog,.sheet-h,.detail-b,.facts>div,.form-a.sticky{background
 .home-lead .banner{position:absolute;z-index:2;left:0;right:0;bottom:0;margin:0;background:none;border-radius:0;padding:0 20px 18px;pointer-events:none}
 .banner small{letter-spacing:.12em;font-size:11px}
 .banner h2{font:600 30px/1.12 var(--serif);margin:6px 0 4px}
-.openchip{position:absolute;z-index:3;top:10px;left:14px;right:auto;margin:0}
 
 /* potovanja in vodnik */
 .tcard{box-shadow:none;border-radius:18px;background:none}
@@ -1064,7 +1059,6 @@ html,body,.screen,dialog,.sheet-h,.detail-b,.facts>div,.form-a.sticky{background
 .noloc{display:flex;gap:10px;align-items:center;margin:10px var(--pad) 0;background:var(--blush);border-radius:var(--r);padding:10px 12px;font-size:13px}.noloc p{flex:1}.noloc .i{width:18px;height:18px;color:var(--bordeaux);flex:none}.noloc .btn{background:#fff}
 @media (min-width:900px){.hero-ph{border-radius:18px}.hero::after{border-radius:0 0 18px 18px}.home-lead{align-self:start}.p-home>.home-lead .hero{margin:0 var(--pad)}.p-home>.home-lead .banner{margin:0 var(--pad)}.place.big{margin:14px var(--pad) 0}.place.big .place-ph{border-radius:18px;aspect-ratio:16/8}.place.big>a::after{border-radius:0 0 18px 18px}}
 @media print{html,body,.screen{background:#fff}}
-@media (min-width:900px){.openchip{left:calc(var(--pad) + 12px)}}
 /* brez fotografije: bordo preliv namesto blede ploskve */
 .hero .ph-fallback,.tcard-ph .ph-fallback,.place.big .ph-fallback,.welcome-ph .ph-fallback{background:linear-gradient(160deg,#A4546E,#6A2840 60%,#45182A);color:rgba(255,255,255,.55)}
 /* avtodomski način */
@@ -1113,10 +1107,9 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 .shared-rows small{display:block;color:var(--muted);margin-top:4px}
 .shared-rows strong{flex:none}
 /* Začetni izbor in pogled odprtega potovanja */
-.trip-selector,.trip-overview-actions{display:flex;align-items:center;gap:8px;margin:0 var(--pad) 12px}
-.trip-selector{justify-content:space-between;color:var(--muted);font-size:13px}
-.trip-overview-actions{flex-wrap:wrap}
-.trip-overview-actions .btn{flex:1;white-space:nowrap;justify-content:center}
+.trip-selector{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px var(--pad);flex-wrap:wrap}
+.trip-overview span{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2}
+.shortcuts a{text-align:center}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -2006,17 +1999,27 @@ function primaryTrip(){
   return s.find(t=>t.pinned)||s.find(t=>phase(t)==='active')||s.filter(t=>phase(t)==='upcoming').sort((a,b)=>a.start.localeCompare(b.start))[0]||s.sort((a,b)=>b.end.localeCompare(a.end))[0];
 }
 /* samo tisto, česar ni v spodnjem meniju */
-const shortcuts=t=>'<nav class="shortcuts three">'+[['map','map','Zemljevid'],['pack','luggage','Pakiranje'],['cost','wallet','Stroški']]
-  .map(([k,i,l])=>'<a href="'+th(t,k)+'"><span>'+icon(i)+'</span>'+l+'</a>').join('')+'</nav>';
+function shortcuts(t){
+  const opened=Boolean(route().tid);
+  const links=[['map','map','Zemljevid'],['pack','luggage','Pakiranje'],['cost','wallet','Stroški']];
+  if(opened)links.unshift(['day','route','Dan na poti']);
+  return '<nav class="shortcuts'+(opened?'':' three')+'" aria-label="Bližnjice">'+links
+    .map(([k,i,l])=>'<a href="'+th(t,k)+'"><span>'+icon(i)+'</span>'+l+'</a>').join('')+'</nav>';
+}
 const notesOf=t=>t.extras.filter(x=>x.type==='note');
 const noteCard=(x,withDay)=>'<button type="button" class="note" data-a="editNote" data-id="'+x.id+'">'+(withDay&&x.date?'<small>'+fmt(x.date,{weekday:'short',day:'numeric',month:'short'})+'</small>':'')+(x.name?'<b>'+esc(x.name)+'</b>':'')+'<span>'+esc(x.note||'')+'</span></button>';
 const dayNotes=(t,d)=>{const a=notesOf(t).filter(x=>x.date===d);return a.length?'<div class="notes">'+a.map(x=>noteCard(x)).join('')+'</div>':''};
 const fab=()=>btn('quickAdd',icon('plus')+'Dodaj','fab');
 function heroPhoto(t){
-  return '<div class="hero">'+(route().tid?ph(t,'hero-ph',KIND_ICON[t.kind]):'<a href="'+th(t)+'" aria-label="Odpri potovanje">'+ph(t,'hero-ph',KIND_ICON[t.kind])+'</a>')+
-    '<div class="hero-pill">'+iconBtn('shareTrip','share','Deli potovanje','data-id="'+t.id+'"')+iconBtn('pinTrip','bookmark',t.pinned?'Uporabi samodejno izbiro potovanja':'Prikaži na začetnem zaslonu','data-id="'+t.id+'" aria-pressed="'+!!t.pinned+'"')+'</div></div>';
+  const photo=ph(t,'hero-ph',KIND_ICON[t.kind]);
+  return '<div class="hero">'+(route().tid?photo:
+    '<a href="'+th(t)+'" aria-label="Odpri potovanje">'+photo+'</a>')+'</div>';
 }
-const openChip=t=>route().tid?'':'<a class="openchip" href="'+th(t)+'">Odpri potovanje'+icon('chevron-right')+'</a>';
+function homeControls(t){
+  if(route().tid)return '';
+  return '<div class="trip-selector">'+link(th(t),icon('chevron-right')+'Odpri potovanje','btn primary sm')+
+    (db.trips.length>1||t.pinned?btn('homeTripPicker','Izberi potovanje','btn soft sm'):'')+'</div>';
+}
 const greeting=()=>{const h=new Date().getHours();return h<11?'Dobro jutro':h<18?'Dober dan':'Dober večer'};
 
 function flightCard(t,days){
@@ -2027,9 +2030,9 @@ function flightCard(t,days){
 function homeBefore(t){
   const left=diffDays(today(),t.start), r=readiness(t);
   const res=t.items.filter(x=>(x.type==='booking'||x.type==='flight'||(x.type==='stay'&&!isAlt(x)))&&x.date>=today()).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,3);
-  return '<div class="home-lead">'+heroPhoto(t)+openChip(t)+
+  return '<div class="home-lead">'+heroPhoto(t)+
    '<div class="banner"><small>'+range(t.start,t.end)+(t.demo?' · demo':'')+'</small><h2'+(t.name.length>24?' class="long"':'')+'>'+esc(t.name)+'</h2><p><strong>'+(left===1?'Jutri odhod':'Še '+nDays(left)+' do odhoda')+'</strong></p></div></div><div class="home-rest">'+
-   flightCard(t)+'<a class="ready" href="'+th(t,'prep')+'"><div><span>Pripravljenost na odhod</span><b>'+r.pct+' %</b></div>'+bar(r.pct)+
+   homeControls(t)+flightCard(t)+'<a class="ready" href="'+th(t,'prep')+'"><div><span>Pripravljenost na odhod</span><b>'+r.pct+' %</b></div>'+bar(r.pct)+
    '<small>'+r.parts.filter(p=>p.total).map(p=>p.label+' '+p.done+'/'+p.total).join(' · ')+'</small></a>'+shortcuts(t)+camperLine(t)+(isCamper(t)?'<div class="importrow">'+btn('nearby',icon('tent')+'Kampi in PZA v bližini','btn primary block')+'</div>':'')+'<div class="importrow">'+btn('importBooking',icon('download')+(isCamper(t)?'Uvozi rezervacijo kampa':'Uvozi rezervacijo (Booking, let)'),'btn soft block')+'</div>'+
    section('Prihajajoče rezervacije',res.length?'<ul class="rows">'+res.map(x=>itemRow(t,x)).join('')+'</ul>':empty('ticket','Ni še rezervacij','Dodaj prenočišče, prevoz ali vstopnice.',link(th(t,'booking'),'Dodaj rezervacijo','btn soft')),link(th(t,'booking'),'Vse','more'))+'</div>';
 }
@@ -2043,9 +2046,9 @@ function camperLine(t){
 function homeDuring(t){
   const d=today(), days=tripDays(t), i=days.indexOf(d)+1, items=dayItems(t,d).filter(x=>x.type!=='stay'), stay=stayFor(t,d);
   const road=isRoad(t)?items.filter(x=>x.type==='drive'):[];
-  return '<div class="home-lead during">'+heroPhoto(t)+openChip(t)+
+  return '<div class="home-lead during">'+heroPhoto(t)+
    '<div class="banner"><small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small><h2'+((t.destination||t.name).length>16?' class="long"':'')+'>'+greeting()+', '+esc(t.destination||t.name)+'!</h2><p>Dan '+i+' od '+days.length+'</p>'+bar(100*i/days.length,'light')+'</div></div><div class="home-rest">'+
-   flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2>'+(route().tid?'':link(th(t,'plan'),'Ves načrt','more'))+'</div>'+
+   homeControls(t)+flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2>'+(route().tid?link(th(t,'day'),'Dan na poti','more'):link(th(t,'plan'),'Ves načrt','more'))+'</div>'+
    (items.length?'<ul class="today">'+items.map(x=>'<li class="'+(x.done?'done':'')+'">'+iconBtn('toggleDone',x.done?'circle-check':'circle',x.done?'Označi kot neopravljeno':'Označi kot opravljeno','data-id="'+x.id+'" aria-pressed="'+!!x.done+'"','tick')+
       '<a href="'+th(t,'item/'+x.id)+'">'+(x.time?'<time>'+esc(x.time)+'</time>':'')+esc(x.name)+'</a>'+ext(navUrl(x),icon('navigation','fill'),'nav-go','Navigacija: '+x.name)+'</li>').join('')+'</ul>':'<p class="muted">Za danes še ni načrta.</p><a class="btn soft block" href="'+th(t,'plan')+'">Načrtuj današnji dan</a>')+'</section>'+dayNotes(t,d)+
    (road.length?'<p class="roadline">'+icon('route')+' Danes na cesti: '+road.reduce((s,x)=>s+num(x.km),0)+' km · '+road.map(x=>esc(x.duration)).filter(Boolean).join(' + ')+'</p>':'')+
@@ -2059,7 +2062,7 @@ const statRow=a=>'<div class="stats">'+a.map(([v,l])=>'<div><b>'+v+'</b><small>'
 function allPhotos(t){const out=[];for(const m of t.memories){out.push(m);for(const g of m.gallery||[]) out.push(typeof g==='string'&&!/^(idb:|data:|https?:)/.test(g)?{wiki:g,name:m.name}:{photo:g,name:m.name})}return out}
 function homeAfter(t){
   const photos=allPhotos(t);
-  return '<div class="home-lead">'+heroPhoto(t)+openChip(t)+'<div class="banner"><small>'+range(t.start,t.end)+(t.demo?' · demo':'')+'</small><h2'+(t.name.length>24?' class="long"':'')+'>'+esc(t.name)+'</h2><p>Potovanje je zaključeno</p></div></div><div class="home-rest">'+statRow(tripStats(t))+
+  return '<div class="home-lead">'+heroPhoto(t)+'<div class="banner"><small>'+range(t.start,t.end)+(t.demo?' · demo':'')+'</small><h2'+(t.name.length>24?' class="long"':'')+'>'+esc(t.name)+'</h2><p>Potovanje je zaključeno</p></div></div><div class="home-rest">'+homeControls(t)+statRow(tripStats(t))+
    section('Fotografije',photos.length?'<div class="mosaic">'+photos.slice(0,5).map(p=>ph(p)).join('')+'</div>':empty('camera','Še brez fotografij','Dodaj spomine s tega potovanja.'),link(th(t,'journal'),'Dnevnik','more'))+
    section('Spomini',t.memories.slice(0,3).map(m=>'<a class="memrow" href="'+th(t,'journal')+'">'+ph(m)+'<span><small>'+fmt(m.date)+'</small><b>'+esc(m.name)+'</b></span></a>').join('')||'<p class="muted">Zapiši prvo zgodbo.</p>')+
    '<a class="bookcta" href="'+th(t,'book')+'">'+icon('book-open')+'<span><b>Potovalna knjiga</b><small>Preglej, natisni ali shrani kot PDF</small></span>'+icon('chevron-right','chev')+'</a></div>';
@@ -2082,9 +2085,7 @@ const VIEWS={
     const t=primaryTrip();
     if(!t) return header('Moja potovanja','',settingsBtn())+'<div class="welcome">'+ph({wiki:'Amalfi Coast',name:'Amalfijska obala'},'welcome-ph','compass')+'<h2>Vsaka pot ima svojo zgodbo.</h2><ul class="benefits">'+[['plane','Leti in rezervacije z Bookinga na enem mestu'],['calendar-days','Znamenitosti in načrt po dnevih'],['luggage','Pakiranje, stroški in spomini za vso družino']].map(([i,l])=>'<li>'+icon(i)+l+'</li>').join('')+'</ul>'+btn('newTrip','Ustvari potovanje','btn primary block')+btn('demo','Naloži vzorčno vsebino','btn soft block')+'</div>';
     const others=db.trips.filter(x=>x!==t).sort((a,b)=>(phase(a)==='past')-(phase(b)==='past')||a.start.localeCompare(b.start));
-    return '<header class="brandbar"><span>Moja potovanja</span>'+(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+settingsBtn()+'</header>'+
-      (db.trips.length>1||t.pinned?'<div class="trip-selector"><span>'+(t.pinned?'Izbrano potovanje':'Samodejni izbor')+'</span>'+
-        btn('homeTripPicker','Izberi potovanje','btn soft sm')+'</div>':'')+tripHome(t)+backupNote()+
+    return '<header class="brandbar"><span>Moja potovanja</span>'+(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+settingsBtn()+'</header>'+tripHome(t)+backupNote()+
       (others.length?section('Druga potovanja','<div class="hscroll">'+others.map(miniTrip).join('')+'</div>',link('#/trips','Vsa','more')):'');
   },
   trips(){
@@ -2165,12 +2166,8 @@ const TRIP={
   home(t){
     const actions=(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+
       iconBtn('tripMenu','ellipsis','Možnosti potovanja','data-id="'+esc(t.id)+'"');
-    return header(t.name,'Pregled potovanja',actions,'#/trips')+
-      '<div class="trip-overview-actions">'+
-        link(th(t,'plan'),icon('calendar-days')+'Načrt','btn primary')+
-        link(th(t,'explore'),icon('compass')+'Razišči','btn soft')+
-        link(th(t,'day'),icon('route')+'Dan na poti','btn soft')+
-      '</div>'+tripHome(t);
+    return '<header class="brandbar trip-overview"><a class="iconbtn" href="#/trips" aria-label="Vsa potovanja">'+
+      icon('chevron-left')+'</a><span>Pregled potovanja</span>'+actions+'</header>'+tripHome(t);
   },
 
   plan(t){
@@ -2710,7 +2707,7 @@ const A={
   editTrip:el=>tripForm(tripById(el.dataset.id)||current()),
   homeTripPicker:()=>homeTripPicker(),
   tripMenu:el=>{const id=el.dataset.id,t=tripById(id);if(!t)return;
-    sheet(t.name,'<ul class="menu">'+[['pinTrip','bookmark',t.pinned?'Uporabi samodejno izbiro potovanja':'Prikaži na začetnem zaslonu'],['editTrip','pencil','Uredi potovanje'],['changeCover','camera','Naslovna fotografija'],['duplicate','copy','Podvoji potovanje'],['saveTemplate','download','Shrani kot predlogo'],['settings','settings','Varnostna kopija'],['delTrip','trash-2','Izbriši potovanje']].map(([a,i,l])=>'<li><button type="button" data-a="'+a+'" data-id="'+id+'">'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'</ul>')},
+    sheet(t.name,'<ul class="menu">'+[['shareTrip','share','Deli potovanje'],['pinTrip','bookmark',t.pinned?'Uporabi samodejno izbiro potovanja':'Prikaži na začetnem zaslonu'],['editTrip','pencil','Uredi potovanje'],['changeCover','camera','Naslovna fotografija'],['duplicate','copy','Podvoji potovanje'],['saveTemplate','download','Shrani kot predlogo'],['settings','settings','Varnostna kopija'],['delTrip','trash-2','Izbriši potovanje']].map(([a,i,l])=>'<li><button type="button" data-a="'+a+'" data-id="'+id+'">'+icon(i)+'<span>'+l+'</span></button></li>').join('')+'</ul>')},
   duplicate:el=>{const t=tripById(el.dataset.id),n=JSON.parse(JSON.stringify(t));n.id=uid();delete n.pinned;n.name+=' – kopija';const map={};for(const x of n.items){const o=x.id;x.id=uid();map[o]=x.id;x.done=false}for(const x of [...n.pack,...n.extras]){x.id=uid();x.done=false}n.expenses=[];n.memories=[];n.vanLog=[];db.trips.push(n);closeSheet();persist();go(th(n));toast('Potovanje je podvojeno brez stroškov in spominov.')},
   delTrip:el=>{const t=tripById(el.dataset.id);if(!confirm('Izbrišem potovanje »'+t.name+'« in vse njegove vnose?'))return;db.trips=db.trips.filter(x=>x!==t);closeSheet();persist();go('#/trips')},
   pinTrip:el=>{
@@ -3791,7 +3788,7 @@ function route(){
 const GNAV=[['home','house','Domov'],['trips','luggage','Potovanja'],['memories','images','Spomini']];
 const GTAB={wishes:'trips',places:'trips',templates:'trips',world:'memories'};
 /* meni v potovanju sledi načinu potovanja */
-const tripNav=t=>[['home','house','Domov'],['plan','calendar-days','Načrt'],['explore','compass','Razišči'],isCamper(t)?['camper','caravan','Avtodom']:['booking','ticket','Rezervacije'],['more','menu','Več']];
+const tripNav=t=>[['home','house','Pregled'],['plan','calendar-days','Načrt'],['explore','compass','Razišči'],isCamper(t)?['camper','caravan','Avtodom']:['booking','ticket','Rezervacije'],['more','menu','Več']];
 let lastHash=null;
 function render(){
   if(location.hash==='#/dodaj-plana'){renderItalyPlans();return}

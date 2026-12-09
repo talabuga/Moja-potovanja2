@@ -1334,12 +1334,148 @@ async function loadPhotos(){
   photoBusy=false; if(got) applyPhotos(); if(wanted.size) loadPhotos();
 }
 window.addEventListener('online',()=>{failed.clear();if(typeof render==='function')render()});
+const PUGLIA_GUIDE_PHOTOS = {
+  "puglia-guide-cesena": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/La_rocca_malatestiana_di_Cesena.jpg/960px-La_rocca_malatestiana_di_Cesena.jpg",
+    "author": "Otello Amaducci",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:La_rocca_malatestiana_di_Cesena.jpg"
+  },
+  "puglia-guide-gradara": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Gradara_II.jpg/960px-Gradara_II.jpg",
+    "author": "Toni Pecoraro",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Gradara_II.jpg"
+  },
+  "puglia-guide-san-vito": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Porticciolo_San_Vito_di_Polignano.jpg/960px-Porticciolo_San_Vito_di_Polignano.jpg",
+    "author": "Costantino Cafaro",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Porticciolo_San_Vito_di_Polignano.jpg"
+  },
+  "puglia-guide-monopoli": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Vedutamonopoli2.jpg/960px-Vedutamonopoli2.jpg",
+    "author": "The original uploader was Monopoli91 at Italian Wikipedia.",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vedutamonopoli2.jpg"
+  },
+  "puglia-guide-monopoli-cala": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Vedutamonopoli2.jpg/960px-Vedutamonopoli2.jpg",
+    "author": "The original uploader was Monopoli91 at Italian Wikipedia.",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vedutamonopoli2.jpg"
+  },
+  "puglia-guide-bari-piazze": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Piazza_Mercantile%2C_Bari.jpg/960px-Piazza_Mercantile%2C_Bari.jpg",
+    "author": "Francesco De Filippis",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Piazza_Mercantile,_Bari.jpg"
+  },
+  "puglia-guide-matera-grotta": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Casa_Grotta_di_Vico_Solitario_01.jpg/960px-Casa_Grotta_di_Vico_Solitario_01.jpg",
+    "author": "Superchilum",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Casa_Grotta_di_Vico_Solitario_01.jpg"
+  },
+  "puglia-guide-matera-pascoli": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Matera_boenisch_nov_2005.jpg/960px-Matera_boenisch_nov_2005.jpg",
+    "author": "Bönisch",
+    "license": "CC BY-SA 2.0 de",
+    "page": "https://commons.wikimedia.org/wiki/File:Matera_boenisch_nov_2005.jpg"
+  },
+  "puglia-guide-matera-natura": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Matera_boenisch_nov_2005.jpg/960px-Matera_boenisch_nov_2005.jpg",
+    "author": "Bönisch",
+    "license": "CC BY-SA 2.0 de",
+    "page": "https://commons.wikimedia.org/wiki/File:Matera_boenisch_nov_2005.jpg"
+  },
+  "puglia-guide-locorotondo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Panorama_of_Locorotondo.jpg/960px-Panorama_of_Locorotondo.jpg",
+    "author": "Livioandronico2013",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Panorama_of_Locorotondo.jpg"
+  },
+  "puglia-guide-ostuni": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Ostuni_col_drone.jpg/960px-Ostuni_col_drone.jpg",
+    "author": "ParisTaras",
+    "license": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ostuni_col_drone.jpg"
+  },
+  "puglia-guide-pescara": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Ponte_del_Mare_di_Pescara_2011.jpg/960px-Ponte_del_Mare_di_Pescara_2011.jpg",
+    "author": "Exephyo",
+    "license": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ponte_del_Mare_di_Pescara_2011.jpg"
+  },
+  "puglia-guide-polignano-balconi": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Polignano_vista_panoramica_su_Lama_Monachile.jpg/960px-Polignano_vista_panoramica_su_Lama_Monachile.jpg",
+    "author": "Francesco Falconetti",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Polignano_vista_panoramica_su_Lama_Monachile.jpg"
+  },
+  "puglia-guide-bari-arco": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Castello_Normanno-Svevo_di_Bari.jpg/960px-Castello_Normanno-Svevo_di_Bari.jpg",
+    "author": "Augusto Aulenta",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Castello_Normanno-Svevo_di_Bari.jpg"
+  },
+  "puglia-guide-alberobello-aia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Alberobello_con_il_drone.jpg/960px-Alberobello_con_il_drone.jpg",
+    "author": "ParisTaras",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Alberobello_con_il_drone.jpg"
+  },
+  "puglia-guide-alberobello-sovrano": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Trullo_Sovrano.jpg/960px-Trullo_Sovrano.jpg",
+    "author": "Davide Mauro",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Trullo_Sovrano.jpg"
+  },
+  "puglia-guide-trabocchi": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/VenereTrabocchi.jpg",
+    "author": "Francojotti",
+    "license": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:VenereTrabocchi.jpg"
+  },
+  "puglia-guide-abbazia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Abbazia_di_San_Giovanni_in_Venere_-_panoramio.jpg/1280px-Abbazia_di_San_Giovanni_in_Venere_-_panoramio.jpg",
+    "author": "maury3001",
+    "license": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Abbazia_di_San_Giovanni_in_Venere_-_panoramio.jpg"
+  },
+  "puglia-guide-polignano": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Polignano_Lama_Monachile.jpg/960px-Polignano_Lama_Monachile.jpg",
+    "author": "Costantino Cafaro",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Polignano_Lama_Monachile.jpg"
+  },
+  "puglia-guide-bari-basilica": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Basilica_di_San_Nicola_-_Bari.jpg/1280px-Basilica_di_San_Nicola_-_Bari.jpg",
+    "author": "Elio Pallard",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Basilica_di_San_Nicola_-_Bari.jpg"
+  },
+  "puglia-guide-guaceto": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Carovigno_-_Riserva_naturale_statale_Torre_Guaceto_-_202109102031.jpg/1280px-Carovigno_-_Riserva_naturale_statale_Torre_Guaceto_-_202109102031.jpg",
+    "author": "Gabriele nex",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Carovigno_-_Riserva_naturale_statale_Torre_Guaceto_-_202109102031.jpg"
+  },
+  "puglia-guide-cesenatico-canale": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Feste_Natalizie_2019_sul_Canale_di_Cesenatico_5.jpg/1280px-Feste_Natalizie_2019_sul_Canale_di_Cesenatico_5.jpg",
+    "author": "PROPOLI87",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Feste_Natalizie_2019_sul_Canale_di_Cesenatico_5.jpg"
+  }
+};
 /* Vir fotografije za potovanje, lokacijo, spomin ali željo */
 function photoTitle(o){if(o.wiki)return o.wiki;const own=o.destination?o.destination.split(/ in |,|&|·/)[0].trim():o.type==='sight'?o.name:'';return own?'sl:'+own:''}
 function photoInfo(o){
   if(!o) return null;
   const own=resolveSrc(o.photo);
   if(own) return {url:own,credit:o.photoCredit||null};
+  const guidePhoto = PUGLIA_GUIDE_PHOTOS[o.id];
+  if(guidePhoto?.url) return {url:guidePhoto.url,credit:guidePhoto};
   const t=photoTitle(o), c=t&&photoCache[t];
   return c?{url:c.url,credit:c}:null;
 }

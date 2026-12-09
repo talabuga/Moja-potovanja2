@@ -2423,7 +2423,29 @@ const A={
   editItem:el=>{const t=current(),x=t.items.find(i=>i.id===el.dataset.id);itemForm(t,x.type,x)},
   delItem:el=>{const t=current(),x=t.items.find(i=>i.id===el.dataset.id);if(confirm('Izbrišem »'+x.name+'«? Že plačani stroški ostanejo.')){removeItem(t,x);persist();go(th(t,x.type==='sight'?'explore':'plan'))}},
   changePhoto:el=>{const x=current().items.find(i=>i.id===el.dataset.id);photoSheet(x,x.name)},
-  schedule:el=>{const t=current(),x=t.items.find(i=>i.id===el.dataset.id);formSheet('Dodaj v načrt',[['date','Dan','select',[['','Brez datuma'],...tripDays(t).map((d,i)=>[d,'Dan '+(i+1)+' · '+fmt(d)])]],['time','Ura','time']],{date:x.date||ui.day||t.start,time:x.time},v=>{x.date=v.date;x.time=v.time;x.isAlternative=false;delete x.order;if(v.date){ui.day=v.date;toast('Dodano v načrt.')}})},
+  schedule:el=>{
+    const t=current(), x=t.items.find(i=>i.id===el.dataset.id);
+    const days=tripDays(t);
+    const options=[['','Brez datuma'],...days.map((d,i)=>[d,'Dan '+(i+1)+' · '+fmt(d)])];
+    if(x.date&&!days.includes(x.date)) options.push([x.date,fmt(x.date)+' · zunaj potovanja']);
+    const canRemove=x.type==='sight'&&x.date;
+    const setDate=(date,time)=>{
+      x.date=date;
+      x.time=date?time:'';
+      delete x.order;
+      if(date){x.isAlternative=false;ui.day=date}
+    };
+    const form=formSheet(x.date?'Termin ogleda':'Dodaj v načrt',
+      [['date','Dan','select',options],['time','Ura','time']],
+      {date:x.date||ui.day||t.start,time:x.time},v=>setDate(v.date,v.time),
+      {bottom:canRemove?'<button type="button" class="btn soft block" id="remove-sight-date">Odstrani datum</button>':''});
+    if(canRemove) form.querySelector('#remove-sight-date').onclick=()=>{
+      setDate('','');
+      closeSheet();
+      commit();
+      toast('Ogled je ostal v zavihku Razišči.');
+    };
+  },
   smartImport:()=>{const t=current();formSheet('Uvoz iz Google Maps',[['link','Povezava Google Maps','url',null,{req:true}],['name','Ime (če ga povezava ne vsebuje)']],{},v=>{const p=parseMapsLink(v.link);if(!p){toast('To ni povezava Google Maps.');return false}const name=v.name||p.name;if(!name){toast(p.short?'Kratka povezava ne razkrije lokacije. Vpiši ime ali prilepi dolgo povezavo.':'Vpiši ime lokacije.');return false}
       const x={id:uid(),type:'sight',name,location:name,link:p.link,lat:p.lat,lon:p.lon,category:'Znamenitost',priority:'Priporočeno',date:''};t.items.push(x);
       wikiSearch(name).then(r=>{const h=r.find(h=>h.title.toLowerCase()===name.toLowerCase());if(h){x.note=h.note;x.wiki=h.wiki;x.lat=x.lat||h.lat;x.lon=x.lon||h.lon;persist();render()}}).catch(()=>{});toast('Lokacija je uvožena.')},{saveLabel:'Uvozi'})},

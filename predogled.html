@@ -1110,6 +1110,7 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 .trip-selector{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px var(--pad);flex-wrap:wrap}
 .trip-overview span{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2}
 .shortcuts a{text-align:center}
+.day-row-details{display:flex;align-items:flex-start;gap:8px}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -1999,13 +2000,8 @@ function primaryTrip(){
   return s.find(t=>t.pinned)||s.find(t=>phase(t)==='active')||s.filter(t=>phase(t)==='upcoming').sort((a,b)=>a.start.localeCompare(b.start))[0]||s.sort((a,b)=>b.end.localeCompare(a.end))[0];
 }
 /* samo tisto, česar ni v spodnjem meniju */
-function shortcuts(t){
-  const opened=Boolean(route().tid);
-  const links=[['map','map','Zemljevid'],['pack','luggage','Pakiranje'],['cost','wallet','Stroški']];
-  if(opened)links.unshift(['day','route','Dan na poti']);
-  return '<nav class="shortcuts'+(opened?'':' three')+'" aria-label="Bližnjice">'+links
-    .map(([k,i,l])=>'<a href="'+th(t,k)+'"><span>'+icon(i)+'</span>'+l+'</a>').join('')+'</nav>';
-}
+const shortcuts=t=>'<nav class="shortcuts three" aria-label="Bližnjice">'+[['map','map','Zemljevid'],['pack','luggage','Pakiranje'],['cost','wallet','Stroški']]
+  .map(([k,i,l])=>'<a href="'+th(t,k)+'"><span>'+icon(i)+'</span>'+l+'</a>').join('')+'</nav>';
 const notesOf=t=>t.extras.filter(x=>x.type==='note');
 const noteCard=(x,withDay)=>'<button type="button" class="note" data-a="editNote" data-id="'+x.id+'">'+(withDay&&x.date?'<small>'+fmt(x.date,{weekday:'short',day:'numeric',month:'short'})+'</small>':'')+(x.name?'<b>'+esc(x.name)+'</b>':'')+'<span>'+esc(x.note||'')+'</span></button>';
 const dayNotes=(t,d)=>{const a=notesOf(t).filter(x=>x.date===d);return a.length?'<div class="notes">'+a.map(x=>noteCard(x)).join('')+'</div>':''};
@@ -2048,7 +2044,7 @@ function homeDuring(t){
   const road=isRoad(t)?items.filter(x=>x.type==='drive'):[];
   return '<div class="home-lead during">'+heroPhoto(t)+
    '<div class="banner"><small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small><h2'+((t.destination||t.name).length>16?' class="long"':'')+'>'+greeting()+', '+esc(t.destination||t.name)+'!</h2><p>Dan '+i+' od '+days.length+'</p>'+bar(100*i/days.length,'light')+'</div></div><div class="home-rest">'+
-   homeControls(t)+flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2>'+(route().tid?link(th(t,'day'),'Dan na poti','more'):link(th(t,'plan'),'Ves načrt','more'))+'</div>'+
+   homeControls(t)+flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2></div>'+
    (items.length?'<ul class="today">'+items.map(x=>'<li class="'+(x.done?'done':'')+'">'+iconBtn('toggleDone',x.done?'circle-check':'circle',x.done?'Označi kot neopravljeno':'Označi kot opravljeno','data-id="'+x.id+'" aria-pressed="'+!!x.done+'"','tick')+
       '<a href="'+th(t,'item/'+x.id)+'">'+(x.time?'<time>'+esc(x.time)+'</time>':'')+esc(x.name)+'</a>'+ext(navUrl(x),icon('navigation','fill'),'nav-go','Navigacija: '+x.name)+'</li>').join('')+'</ul>':'<p class="muted">Za danes še ni načrta.</p><a class="btn soft block" href="'+th(t,'plan')+'">Načrtuj današnji dan</a>')+'</section>'+dayNotes(t,d)+
    (road.length?'<p class="roadline">'+icon('route')+' Danes na cesti: '+road.reduce((s,x)=>s+num(x.km),0)+' km · '+road.map(x=>esc(x.duration)).filter(Boolean).join(' + ')+'</p>':'')+
@@ -2085,7 +2081,8 @@ const VIEWS={
     const t=primaryTrip();
     if(!t) return header('Moja potovanja','',settingsBtn())+'<div class="welcome">'+ph({wiki:'Amalfi Coast',name:'Amalfijska obala'},'welcome-ph','compass')+'<h2>Vsaka pot ima svojo zgodbo.</h2><ul class="benefits">'+[['plane','Leti in rezervacije z Bookinga na enem mestu'],['calendar-days','Znamenitosti in načrt po dnevih'],['luggage','Pakiranje, stroški in spomini za vso družino']].map(([i,l])=>'<li>'+icon(i)+l+'</li>').join('')+'</ul>'+btn('newTrip','Ustvari potovanje','btn primary block')+btn('demo','Naloži vzorčno vsebino','btn soft block')+'</div>';
     const others=db.trips.filter(x=>x!==t).sort((a,b)=>(phase(a)==='past')-(phase(b)==='past')||a.start.localeCompare(b.start));
-    return '<header class="brandbar"><span>Moja potovanja</span>'+(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+settingsBtn()+'</header>'+tripHome(t)+backupNote()+
+    return '<header class="brandbar"><span>Moja potovanja</span>'+(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+settingsBtn()+'</header>'+
+      (phase(t)==='active'?daySchedule(t,true)+homeControls(t)+fab():tripHome(t))+backupNote()+
       (others.length?section('Druga potovanja','<div class="hscroll">'+others.map(miniTrip).join('')+'</div>',link('#/trips','Vsa','more')):'');
   },
   trips(){
@@ -2942,24 +2939,30 @@ function templatesView() {
       btn('fromSavedTemplate','Uporabi','btn soft sm','data-id="'+esc(p.id)+'"')+'</li>').join('')+'</ul></div>':
       '<p class="muted">V meniju potovanja izberi »Shrani kot predlogo«.</p>');
 }
-function daySchedule(t) {
+function daySchedule(t, onHome=false) {
   const dates=tripDays(t);
-  const day=dates.includes(ui.day)?ui.day:dates.includes(today())?today():dates[0];
+  const day=onHome?today():dates.includes(ui.day)?ui.day:dates.includes(today())?today():dates[0];
   const todayItems=dayItems(t,day);
   const scheduled=todayItems.filter(x=>x.type!=='stay');
   const stay=stayFor(t,day);
   const notes=notesOf(t).filter(x=>x.date===day||!x.date);
   const next=scheduled.find(x=>!x.done&&(!x.time||day!==today()||x.time>=new Date().toTimeString().slice(0,5))) ||
     scheduled.find(x=>!x.done);
-  const row=x=>'<li><div><a href="'+esc(th(t,'item/'+x.id))+'"><b>'+esc(x.name)+'</b></a><small>'+
+  const row=(x, canComplete=false)=>'<li><div class="day-row-details">'+
+    (canComplete&&onHome?iconBtn('toggleDone',x.done?'circle-check':'circle',x.done?'Označi kot neopravljeno':'Označi kot opravljeno',
+      'data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'"','tick'):'')+
+    '<div><a href="'+esc(th(t,'item/'+x.id))+'"><b>'+esc(x.name)+'</b></a><small>'+
     esc([x.time,x.location,x.ref&&'Rezervacija '+x.ref].filter(Boolean).join(' · '))+'</small>'+
     (x.type==='drive'?'<small>'+esc([x.km&&km_(x.km)+' km',x.duration,money(x.tolls)+' cestnine'].filter(Boolean).join(' · '))+'</small>':'')+
-    '</div>'+(x.location||x.from?ext(navUrl(x),'Navigiraj','btn soft sm'):'')+'</li>';
-  return header('Dan na poti',t.name,'',th(t,'plan'))+
-    '<div class="card"><label class="f"><span>Dan</span><select id="travel-day">'+dates.map(d=>'<option value="'+d+'"'+(d===day?' selected':'')+'>'+esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))+'</option>').join('')+'</select></label>'+
-    '<p class="muted" id="offline-state">Preverjam dostop brez povezave …</p></div>'+
-    (next?'<section class="card"><h2>Naslednji postanek</h2><ul class="shared-rows">'+row(next)+'</ul></section>':'')+
-    (scheduled.length?'<section class="card"><h2>Načrt dneva</h2><ul class="shared-rows">'+scheduled.map(row).join('')+'</ul></section>':'')+
+    '</div></div>'+(x.location||x.from?ext(navUrl(x),'Navigiraj','btn soft sm'):'')+'</li>';
+  const heading=onHome
+    ? header('Dan na poti',t.name+' · '+fmt(day,{weekday:'long',day:'numeric',month:'long'}))
+    : header('Dan na poti',t.name,'',th(t,'plan'))+
+      '<div class="card"><label class="f"><span>Dan</span><select id="travel-day">'+dates.map(d=>'<option value="'+d+'"'+(d===day?' selected':'')+'>'+esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))+'</option>').join('')+'</select></label>'+
+      '<p class="muted" id="offline-state">Preverjam dostop brez povezave …</p></div>';
+  return heading+
+    (next?'<section class="card"><h2>Naslednji postanek</h2><ul class="shared-rows">'+row(next,true)+'</ul></section>':'')+
+    (scheduled.some(x=>x!==next)?'<section class="card"><h2>Načrt dneva</h2><ul class="shared-rows">'+scheduled.filter(x=>x!==next).map(x=>row(x,true)).join('')+'</ul></section>':'')+
     (stay?'<section class="card"><h2>Prenočišče</h2><ul class="shared-rows">'+row(stay)+'</ul></section>':'')+
     (notes.length?'<section class="card"><h2>Opombe</h2><ul class="shared-rows">'+notes.map(x=>'<li><div><b>'+esc(x.name)+'</b><small>'+esc(x.note)+'</small></div></li>').join('')+'</ul></section>':'')+
     (!scheduled.length&&!stay&&!notes.length?'<div class="card"><p>Za ta dan še ni vnosov.</p></div>':'');
@@ -3847,7 +3850,9 @@ window.addEventListener('storage',e=>{
 });
 window.addEventListener('online',()=>{if(cloudState)syncCloud()});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&cloudState&&navigator.onLine)syncCloud();
+  if(document.visibilityState!=='visible')return;
+  if(!dlg.open&&!route().tid&&route().page==='home')render();
+  if(cloudState&&navigator.onLine)syncCloud();
 });
 (async()=>{
   load(); await openIdb(); render();

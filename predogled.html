@@ -1111,6 +1111,13 @@ a.on,.seg a{text-align:center}.seg a{flex:1;border-radius:9px;padding:7px;font-s
 .trip-overview span{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2}
 .shortcuts a{text-align:center}
 .day-row-details{display:flex;align-items:flex-start;gap:8px}
+
+.quickcost{margin:12px 16px;border:1px solid #e8dde1;border-radius:14px;background:#fff;padding:10px}
+.quickcost form{display:flex;gap:8px}.quickcost input,.quickcost select{min-width:0;height:40px;border:1px solid #e0d3d8;border-radius:10px;padding:0 10px;font:inherit;background:#fff;color:inherit}
+.quickcost input{flex:1}.quickcost select{flex:0 1 130px}
+.quickcost a{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:.85rem;color:#812B48;text-decoration:none}.quickcost a .chev{margin-left:auto}
+.nodate{display:block;margin-top:4px;font-size:.82rem}
+.shared-rows li>.btn,.shared-rows li>a.btn{flex:none;white-space:nowrap}
 </style><script>window.STANDALONE=true;window.PREVIEW=true</script>
 </head>
 <body>
@@ -2029,7 +2036,7 @@ function homeBefore(t){
   return '<div class="home-lead">'+heroPhoto(t)+
    '<div class="banner"><small>'+range(t.start,t.end)+(t.demo?' · demo':'')+'</small><h2'+(t.name.length>24?' class="long"':'')+'>'+esc(t.name)+'</h2><p><strong>'+(left===1?'Jutri odhod':'Še '+nDays(left)+' do odhoda')+'</strong></p></div></div><div class="home-rest">'+
    homeControls(t)+flightCard(t)+'<a class="ready" href="'+th(t,'prep')+'"><div><span>Pripravljenost na odhod</span><b>'+r.pct+' %</b></div>'+bar(r.pct)+
-   '<small>'+r.parts.filter(p=>p.total).map(p=>p.label+' '+p.done+'/'+p.total).join(' · ')+'</small></a>'+shortcuts(t)+camperLine(t)+(isCamper(t)?'<div class="importrow">'+btn('nearby',icon('tent')+'Kampi in PZA v bližini','btn primary block')+'</div>':'')+'<div class="importrow">'+btn('importBooking',icon('download')+(isCamper(t)?'Uvozi rezervacijo kampa':'Uvozi rezervacijo (Booking, let)'),'btn soft block')+'</div>'+
+   '<small>'+r.parts.filter(p=>p.total).map(p=>p.label+' '+p.done+'/'+p.total).join(' · ')+'</small></a>'+quickCost(t)+shortcuts(t)+camperLine(t)+(isCamper(t)?'<div class="importrow">'+btn('nearby',icon('tent')+'Kampi in PZA v bližini','btn primary block')+'</div>':'')+'<div class="importrow">'+btn('importBooking',icon('download')+(isCamper(t)?'Uvozi rezervacijo kampa':'Uvozi rezervacijo (Booking, let)'),'btn soft block')+'</div>'+
    section('Prihajajoče rezervacije',res.length?'<ul class="rows">'+res.map(x=>itemRow(t,x)).join('')+'</ul>':empty('ticket','Ni še rezervacij','Dodaj prenočišče, prevoz ali vstopnice.',link(th(t,'booking'),'Dodaj rezervacijo','btn soft')),link(th(t,'booking'),'Vse','more'))+'</div>';
 }
 const itemRow=(t,x)=>'<li><a href="'+th(t,'item/'+x.id)+'"><span class="dot-ic">'+icon(typeIcon(x))+'</span><span class="grow"><b>'+esc(x.name)+'</b><small>'+esc([fmt(x.date,{weekday:'short',day:'numeric',month:'short'}),x.time,x.status].filter(Boolean).join(' · '))+'</small></span>'+(plannedOf(x)?'<em>'+money(plannedOf(x))+'</em>':'')+icon('chevron-right','chev')+'</a></li>';
@@ -2039,12 +2046,17 @@ function camperLine(t){
   const open=t.extras.filter(x=>x.type==='camper'&&!x.done);
   return '<a class="stayline camperline" href="'+th(t,'camper')+'">'+icon('droplet')+'<span><small>Avtodom'+(open.length?' · odprto: '+open.length:'')+'</small><b>'+esc(open.length?open[0].name:'Vse je pripravljeno')+'</b></span>'+icon('chevron-right','chev')+'</a>';
 }
+/* hiter vnos stroška: znesek, kategorija, Dodaj */
+function quickCost(t,day){
+  const td=t.expenses.filter(e=>!e.planned&&e.date===today()).reduce((s,e)=>s+eur(e),0);
+  return '<section class="quickcost"><form data-form="quickcost" data-trip="'+t.id+'"><input name="amount" inputmode="decimal" autocomplete="off" placeholder="Strošek v €" aria-label="Znesek v evrih" required><select name="category" aria-label="Kategorija">'+COST_CATS.map(c=>'<option'+(c==='Hrana'?' selected':'')+'>'+c+'</option>').join('')+'</select><button class="btn primary sm">Dodaj</button></form><a href="'+th(t,'cost')+'">'+icon('receipt')+(day?'Danes '+money(Math.round(td*100)/100)+' · skupaj ':'Porabljeno ')+money(Math.round(spent(t)*100)/100)+icon('chevron-right','chev')+'</a></section>';
+}
 function homeDuring(t){
   const d=today(), days=tripDays(t), i=days.indexOf(d)+1, items=dayItems(t,d).filter(x=>x.type!=='stay'), stay=stayFor(t,d);
   const road=isRoad(t)?items.filter(x=>x.type==='drive'):[];
   return '<div class="home-lead during">'+heroPhoto(t)+
    '<div class="banner"><small>'+fmt(d,{weekday:'long',day:'numeric',month:'long'})+'</small><h2'+((t.destination||t.name).length>16?' class="long"':'')+'>'+greeting()+', '+esc(t.destination||t.name)+'!</h2><p>Dan '+i+' od '+days.length+'</p>'+bar(100*i/days.length,'light')+'</div></div><div class="home-rest">'+
-   homeControls(t)+flightCard(t,1)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2></div>'+
+   homeControls(t)+flightCard(t,1)+quickCost(t,true)+'<section class="sec"><div class="sec-h"><h2>Danes na načrtu</h2></div>'+
    (items.length?'<ul class="today">'+items.map(x=>'<li class="'+(x.done?'done':'')+'">'+iconBtn('toggleDone',x.done?'circle-check':'circle',x.done?'Označi kot neopravljeno':'Označi kot opravljeno','data-id="'+x.id+'" aria-pressed="'+!!x.done+'"','tick')+
       '<a href="'+th(t,'item/'+x.id)+'">'+(x.time?'<time>'+esc(x.time)+'</time>':'')+esc(x.name)+'</a>'+ext(navUrl(x),icon('navigation','fill'),'nav-go','Navigacija: '+x.name)+'</li>').join('')+'</ul>':'<p class="muted">Za danes še ni načrta.</p><a class="btn soft block" href="'+th(t,'plan')+'">Načrtuj današnji dan</a>')+'</section>'+dayNotes(t,d)+
    (road.length?'<p class="roadline">'+icon('route')+' Danes na cesti: '+road.reduce((s,x)=>s+num(x.km),0)+' km · '+road.map(x=>esc(x.duration)).filter(Boolean).join(' + ')+'</p>':'')+
@@ -2082,7 +2094,7 @@ const VIEWS={
     if(!t) return header('Moja potovanja','',settingsBtn())+'<div class="welcome">'+ph({wiki:'Amalfi Coast',name:'Amalfijska obala'},'welcome-ph','compass')+'<h2>Vsaka pot ima svojo zgodbo.</h2><ul class="benefits">'+[['plane','Leti in rezervacije z Bookinga na enem mestu'],['calendar-days','Znamenitosti in načrt po dnevih'],['luggage','Pakiranje, stroški in spomini za vso družino']].map(([i,l])=>'<li>'+icon(i)+l+'</li>').join('')+'</ul>'+btn('newTrip','Ustvari potovanje','btn primary block')+btn('demo','Naloži vzorčno vsebino','btn soft block')+'</div>';
     const others=db.trips.filter(x=>x!==t).sort((a,b)=>(phase(a)==='past')-(phase(b)==='past')||a.start.localeCompare(b.start));
     return '<header class="brandbar"><span>Moja potovanja</span>'+(phase(t)==='active'?'':iconBtn('quickAdd','plus','Hiter vnos'))+settingsBtn()+'</header>'+
-      (phase(t)==='active'?daySchedule(t,true)+homeControls(t)+fab():tripHome(t))+backupNote()+
+      (phase(t)==='active'?daySchedule(t,true)+(isCamper(t)?vanRow(t):'')+homeControls(t)+fab():tripHome(t))+backupNote()+
       (others.length?section('Druga potovanja','<div class="hscroll">'+others.map(miniTrip).join('')+'</div>',link('#/trips','Vsa','more')):'');
   },
   trips(){
@@ -2416,7 +2428,7 @@ function field([k,label,type='text',opts,o={}],v){
   else if(type==='textarea') c='<textarea name="'+k+'" rows="3"'+a+'>'+esc(val)+'</textarea>';
   else if(type==='checks'){const set=String(val).split(',').map(s=>s.trim());return '<fieldset class="f checks"><legend>'+label+'</legend>'+opts.map(op=>'<label><input type="checkbox" name="'+k+'" value="'+esc(op)+'"'+(set.includes(op)?' checked':'')+'><span>'+icon(AMENITIES[op]||'check')+esc(op)+'</span></label>').join('')+'</fieldset>'}
   /* številke kot besedilo: polje type=number vejico zavrže in iz 24,50 naredi 2450 */
-  else c='<input name="'+k+'" type="'+(type==='number'?'text':type)+'" value="'+esc(type==='number'?String(val).replace('.',','):val)+'"'+(type==='number'?' inputmode="decimal" autocomplete="off"':'')+a+'>';
+  else c='<input name="'+k+'" type="'+(type==='number'?'text':type)+'" value="'+esc(type==='number'?String(val).replace('.',','):val)+'"'+(type==='number'?' inputmode="decimal" autocomplete="off"':'')+a+'>'+(type==='date'&&k==='date'&&!o.req?'<button type="button" class="linklike nodate" data-clear="'+k+'">Brez datuma</button>':'');
   return '<label class="f'+(o.half?' half':'')+'"><span>'+label+'</span>'+c+'</label>';
 }
 function formSheet(title,fields,values,onSave,{top='',bottom='',del=null,saveLabel='Shrani',main=0}={}){
@@ -2425,6 +2437,7 @@ function formSheet(title,fields,values,onSave,{top='',bottom='',del=null,saveLab
   form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
   form.onsubmit=e=>{e.preventDefault();const fd=new FormData(form),v={};for(const [k,,type] of fields) v[k]=type==='checks'?fd.getAll(k).join(', '):String(fd.get(k)??'').trim();for(const [k,label,type] of fields) if(type==='number'&&v[k]){const n=parseDecimal(v[k],['amount','budget','plannedAmount'].includes(k));if(n===null){toast(label+': vpiši številko.');const d=form.elements[k].closest('details');if(d)d.open=true;form.elements[k].focus();return}v[k]=n}
     if(onSave(v,form)!==false){closeSheet();commit()}};
+  for(const b of form.querySelectorAll('[data-clear]')) b.onclick=e=>{e.preventDefault();const i=form.elements[b.dataset.clear];i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))};
   if(del) form.querySelector('[data-del]').onclick=()=>{if(confirm('Res izbrišem?')){del();closeSheet();commit()}};
   return form;
 }
@@ -2961,7 +2974,7 @@ function daySchedule(t, onHome=false) {
       '<div class="card"><label class="f"><span>Dan</span><select id="travel-day">'+dates.map(d=>'<option value="'+d+'"'+(d===day?' selected':'')+'>'+esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))+'</option>').join('')+'</select></label>'+
       '<p class="muted" id="offline-state">Preverjam dostop brez povezave …</p></div>';
   return heading+
-    (next?'<section class="card"><h2>Naslednji postanek</h2><ul class="shared-rows">'+row(next,true)+'</ul></section>':'')+
+    (next?'<section class="card"><h2>Naslednji postanek</h2><ul class="shared-rows">'+row(next,true)+'</ul></section>':'')+(onHome?quickCost(t,true):'')+
     (scheduled.some(x=>x!==next)?'<section class="card"><h2>Načrt dneva</h2><ul class="shared-rows">'+scheduled.filter(x=>x!==next).map(x=>row(x,true)).join('')+'</ul></section>':'')+
     (stay?'<section class="card"><h2>Prenočišče</h2><ul class="shared-rows">'+row(stay)+'</ul></section>':'')+
     (notes.length?'<section class="card"><h2>Opombe</h2><ul class="shared-rows">'+notes.map(x=>'<li><div><b>'+esc(x.name)+'</b><small>'+esc(x.note)+'</small></div></li>').join('')+'</ul></section>':'')+
@@ -3841,6 +3854,9 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
   const f=e.target.dataset.form; if(!f) return; e.preventDefault(); const t=current();
+  if(f==='quickcost'){const tr=tripById(e.target.dataset.trip),el=e.target.elements,amount=parseDecimal(el.amount.value.trim(),true),category=el.category.value;
+    if(!amount||amount<=0){toast('Vpiši znesek, večji od 0.');el.amount.focus();return}
+    tr.expenses.push({id:uid(),amount,currency:'EUR',rate:1,name:category,category,date:today(),planned:false});el.amount.blur();commit();toast('Dodano: '+money(amount)+' · '+category)}
   if(f==='quickpack'){const name=e.target.name_?.value||e.target.elements.name.value.trim();if(!name)return;const ok=addPack(t,{person:ui.person==='Vsi'?'Skupno':ui.person,name,category:'Drugo'});commit();toast(ok?'Dodano.':'Ta predmet je že na seznamu.');document.querySelector('.quickpack input')?.focus()}
 });
 /* drugo okno je spremenilo podatke: preberi znova, da jih ne prepišemo */

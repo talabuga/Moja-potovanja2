@@ -3232,6 +3232,153 @@ function renderPugliaGuide() {
   };
 }
 
+const ITALY_PLAN_IDS = {A:'bozic-puglia-plan-a-2026',B:'bozic-pompeji-plan-b-2026'};
+
+function makeItalyPlan(plan) {
+  const b = plan === 'B';
+  const date = day => '2026-12-'+day;
+  const items = [];
+  const add = (key,type,day,fields) => items.push({
+    id:'italy-'+key,type,date:day?date(day):'',...fields
+  });
+  const drive = (day,from,location,km,tolls,note,time='') =>
+    add('drive-'+day,'drive',day,{name:from+' → '+location,from,location,km,tolls,note,time});
+  const stay = (key,day,end,name,location,note,link='',alternative=false,stayKind='PZA') =>
+    add(key,'stay',day,{end:date(end),name,location,note,link,stayKind,status:alternative?'Alternativa':'Izbrano'});
+  const sight = (key,day,name,location,note,link='',category='Znamenitost',time='') =>
+    add(key,'sight',day,{name,location,note,link,category,time,kids:'Da',priority:day?'Priporočeno':'Če bo čas'});
+  const guideDays = {
+    gradara:b?0:12,trabocchi:b?0:13,abbazia:b?0:13,
+    polignano:b?20:14,'monopoli':14,'bari-arco':b?20:15,'bari-basilica':b?20:15,
+    'bari-piazze':b?20:15,'matera-grotta':16,'matera-natura':17,
+    'alberobello-aia':17,locorotondo:18,guaceto:b?0:20,ostuni:b?0:20,
+    'cesenatico-parco':22,'cesenatico-canale':22
+  };
+  const omitForB = new Set(['gradara','trabocchi','abbazia','guaceto']);
+  for (const [key,name,location,category,note,link] of PUGLIA_GUIDE) {
+    if (b && omitForB.has(key)) continue;
+    const day = guideDays[key];
+    const flexible = ['gradara','ostuni','monopoli'].includes(key) && (key!=='monopoli'||b);
+    const detail = b ? note.replace(/^14\. 12\. /,'').replace(/^15\. 12\. /,'') : note;
+    items.push({id:'puglia-guide-'+key,type:'sight',name,location,category,note:detail,link,
+      date:day&&!flexible?date(day):'',time:key==='matera-natura'?'10:00':'',kids:'Da',priority:'Priporočeno'});
+  }
+
+  drive(11,'Ljubljana','Cesena',480,b?38:15,b
+    ? 'A4 mimo Benetk, A13 do Bologne, A14 do Cesene. Pozna vožnja; po prihodu samo prenočitev.'
+    : 'Varčna pot: A4 do Mester, SS309 Romea do Ravenne, E45/SS3bis do Cesene. Če je Romea občutno počasnejša, ostanite na avtocesti prek Bologne (ocena 38 €).','18:00');
+  stay('cesena',11,12,'Parcheggio D. Ambrosini','Piazzale D. Ambrosini, Cesena','Pred pozno prenočitvijo preveri table in prostor za šestmetrski avtodom.','',false,'Prosto parkiranje');
+  stay('cesena-rezerva',11,12,'La Stadera','Via Tessello 5000, Cesena','Rezervna možnost. Preveri zimski sprejem in pozni prihod.','',true,'Kamp');
+
+  if (b) {
+    drive(12,'Cesena','Pompeji',530,27,'E45 do Orteja, A1 in A3 proti Pompejem. Odhod čim prej, dva daljša postanka za otroka. Toplice le, če se pot odvija brez zamud.');
+    stay('maximall',12,16,'MaxiMall Pompeii – zunanje parkirišče','42 Via Sant’Antonio, Torre Annunziata',
+      'Predlagana baza za štiri noči. Park4Night opisuje brezplačno nočitev, upravljavec je ne potrjuje na uradni strani. Ob prihodu preveri table ali vprašaj varnostnika. Uporabi zunanji del; pokriti del ima omejitev višine. Do izkopavanj približno 20–25 minut peš. RFI Torre Annunziata Centrale približno 600 m.',
+      'https://park4night.com/en/place/583126',false,'Prosto parkiranje');
+    stay('angri',12,16,'Rezerva: Via Satriano','41/1 Via Satriano, Angri','Park4Night navaja brezplačno nočno sosta. Preveri lokalne table; do ogledov je potreben premik.','https://park4night.com/it/place/299985',true,'Prosto parkiranje');
+    const pompei = 'https://pompeiisites.org/infodomus/';
+    sight('pompei-access',13,'Pompeji: dopoldanski ogled','Ingresso Piazza Anfiteatro, Pompei',
+      'Če želite krajši ogled, vstopite pri Piazza Anfiteatro in začnite s potjo Pompei per tutti. Izberite 2–3 postanke in se vrnite v avtodom na kosilo. Preveri, kateri objekti so na dan obiska dostopni.',
+      'https://pompeiisites.org/info-per-la-visita/pompei-per-tutti/accessibilita-pompei/','Arheologija');
+    sight('pompei-anfiteatro',0,'Anfiteatro in Palestra Grande','Anfiteatro di Pompei, Pompei','Blizu vhoda Piazza Anfiteatro. V Palestra Grande so na ogled odlitki in organski ostanki; aktualni dostop do amfiteatra preveri pri parku.',pompei,'Arheologija');
+    sight('pompei-forum',0,'Forum, tempelj in pogled proti Vezuvu','Foro di Pompei, Pompei','Če so otroci še za daljši sprehod, pojdite po označeni poti proti Forumu. Igra: najdi steber, tlakovce in goro v ozadju.',pompei,'Arheologija');
+    sight('pompei-terme',0,'Terme Stabiane','Terme Stabiane, Pompei','En kratek postanek za predstavo, kako so se kopali Rimljani. Pred vstopom preveri dostop do notranjosti.',pompei,'Arheologija');
+    sight('pompei-vettii',0,'Casa dei Vettii in rimske freske','Casa dei Vettii, Pompei','Dopolnitev daljšega ogleda. Če je hiša tisti dan zaprta, izberi drugo odprto domus z uradnega seznama.',pompei,'Arheologija');
+    sight('pompei-orto',0,'Orto dei Fuggiaschi','Orto dei Fuggiaschi, Pompei','Arheološki postanek z odlitki žrtev; izberi glede na odziv otrok.',pompei,'Arheologija');
+    sight('vezuv',14,'Vezuv: Gran Cono z avtobusom 808','Piazzale Quota 1000, Ercolano','Ob lepem vremenu jutranji EAV 808 iz Pompejev (Villa dei Misteri) do 1.000 m; zadnji povratek po zimskem voznem redu ob 16.30. Okvirno 12,40 € povratno za dva odrasla, vstopnica posebej in vnaprej. Vzpon je strm; z otrokoma si pustite možnost obrata. Avtodom kot alternativa: parkirišče B na 800 m, 21 € / največ 4 h, naprej naveta.',
+      'https://www.eavsrl.it/download/808-pompei-vesuvio/','Narava');
+    sight('ercolano',0,'Herkulanej: arheološki park','Parco Archeologico di Ercolano, Ercolano','Rezervni dopoldanski ogled 14. 12., če odpade Vezuv. Izberi nekaj hiš in term; pozimi zadnji vstop ob 15.30 po objavljenem urniku.','https://ercolano.cultura.gov.it/biglietti/','Arheologija');
+    sight('ercolano-mosaico',0,'Casa dell’Atrio a Mosaico','Parco Archeologico di Ercolano, Ercolano','Hiša z mozaičnim atrijem. Park jo za december 2026 navaja med začasno odprtimi hišami; preveri dostop na dan obiska.','https://ercolano.cultura.gov.it/dicembre-al-parco-di-ercolano/','Arheologija');
+    sight('pietrarsa',15,'Pietrarsa: železniški muzej in božični sejem','Museo Nazionale Ferroviario di Pietrarsa, Portici','Obisk 15. 12. (objavljen urnik 10.00–19.00). Z avtodomom le ob potrditvi Pietrarsa Parking: +39 335 740 2361, dolžina 6 m, višina 2,8 m in praznični dostop. Rezerva: regionalni vlak s Torre Annunziata Centrale do Pietrarsa–San Giorgio a Cremano. Po ogledu vrnitev na MaxiMall.',
+      'https://www.fondazionefs.it/it/esplora-il-museo/visita-pietrarsa.html','Muzej');
+    sight('pietrarsa-locomotive',0,'Pietrarsa: lokomotive, vagoni in makete','Museo Nazionale Ferroviario di Pietrarsa, Portici','Najprej izberite en paviljon z velikimi lokomotivami in maketami, nato stojnice. Igra: poišči največje kolo in vagon, s katerim bi potoval.','https://www.fondazionefs.it/it/landing-page/museo-nazionale-ferroviario-di-pietrarsa--i-mercatini-di-natale.html','Muzej');
+    sight('granatello',0,'Parco Urbano Granatello','Via Macello 10, Portici','Po želji po muzeju. Park ob morju z igriščem, če imate še čas in je odprt.','https://www.comune.portici.na.it/vivere_il_comune/luoghi/luogo_4.html','Narava');
+    drive(16,'Pompeji','Matera',260,3,'A3 proti Salernu, naprej mimo Potenze. Ogled Matere po prihodu, brez fiksne ure.');
+  } else {
+    drive(12,'Cesena','Fossacesia',330,26,'A14 do izvoza Val di Sangro. Gradara je izbirni postanek; popoldne ob morju.');
+    stay('fossacesia',12,13,'Fossacesia Marina – Via Lungomare','Via Lungomare, Fossacesia Marina','Predlog iz Park4Night. Preveri prostor za 6 m in signalizacijo za nočno sosta.','https://park4night.com/it/place/713094',false,'Prosto parkiranje');
+    stay('fossacesia-rezerva',12,13,'Il Chiosco sul Mare','Il Chiosco sul Mare, Fossacesia','Plačljiva rezervna možnost. Pred prihodom preveri zimski sprejem.','https://www.gremo.it/aree-sosta-camper/abruzzo/fossacesia-il-chiosco-sul-mare',true);
+    drive(13,'Fossacesia','Polignano a Mare',300,12,'Varčni kompromis: A14 do Foggie, nato SS16. Če želite približno 12 € prihraniti, od začetka po SS16 prek Vasta in Termolija. Pred vožnjo Via Verde in opatija.');
+    stay('polignano-prvic',13,15,'Area Camper Scagliusi','Via Conversano 448, Polignano a Mare','Predlagana baza za Polignano in Monopoli. Preveri zimsko odprtje.');
+    drive(14,'Polignano a Mare','Monopoli in nazaj',20,0,'Prosta obalna povezava; zvečer Illuminandia, če je po programu.');
+    drive(15,'Polignano a Mare','Bari',40,0,'SS16. Za sprehod po Bari Vecchia pusti avtodom zunaj ozkih ulic starega mesta.');
+    stay('bari-prvic',15,16,'Hobby Park Wash','Via Giovanni del Conte 6, Bari','Predlagano postajališče; preveri sprejem avtodoma in nočitev.');
+    drive(16,'Bari','Matera',65,0,'Brez cestnine. Najprej parkiranje in malica, nato Sassi brez fiksne ure.');
+  }
+
+  sight('matera-sassi',16,'Sassi di Matera: kratek ogled jamskega mesta','Sassi di Matera, Matera','Izberi en kratek krog, jamsko hišo in razgled s Piazza Pascoli. Pusti čas za stopnice in večerni pogled na lučke.','https://www.casagrotta.it/tariffe-e-orari/','Mesto');
+  stay('matera',16,17,'Area Camper Matera','SS7 Via Appia km 582+560, Matera','Preveri dostop in prevoz do Sassi. Za Murgio zjutraj odhod proti Jazzo Gattini.');
+  drive(17,'Matera','Alberobello',70,0,'Pred odhodom lažji razgledni sprehod iz Jazzo Gattini. Popoldne Rione Monti in Aia Piccola.');
+  stay('alberobello',17,19,'Parcheggio Nel Verde','Via Cadore 12, Alberobello','Predlagano parkiranje; preveri nočitev in velikost mesta.');
+  sight('rione-monti',17,'Rione Monti: trulli in lučke','Rione Monti, Alberobello','Sprehod med trulliji, poiščite bele simbole na strehah. Po želji cerkev Sant’Antonio, ob mraku lučke.','https://www.italia.it/it/puglia/cosa-fare/trulli-di-alberobello','Mesto');
+  drive(18,'Alberobello','Jame Castellana → Locorotondo → Alberobello',55,0,'Okvirna lokalna krožna etapa. Dopoldne jame, pozneje Locorotondo. Razdaljo preveri glede na parkirišča.');
+  sight('castellana',18,'Grotte di Castellana: kratka tura','Grotte di Castellana, Castellana Grotte','Kratka vodena tura približno 1 km / 50 minut. Rezerviraj termin, preveri pogoje za otroke in vzemi toplo plast.','https://www.grottedicastellana.it/informazioni-utili/orari-e-prezzi/','Narava');
+  sight('locorotondo-lucke',18,'Locorotondo: večerne lučke','Centro storico, Locorotondo','Staro mesto in okrašene ulice po mraku. Preveri, ali program na ta datum vključuje motiv Ostržka.','https://www.italia.it/it/puglia/bari/locorotondo','Doživetje','16:30');
+  drive(19,'Alberobello','Fasano → Polignano a Mare',55,0,'Najprej Zoosafari, nato premik do prenočitve. Monopoli je v planu B izbirni večerni postanek.');
+  stay('polignano-drugic',19,b?20:21,'Area Camper Scagliusi','Via Conversano 448, Polignano a Mare','Predlagano postajališče po obisku Fasana. Preveri zimsko odprtje.');
+  sight('fasano-safari',19,'Zoosafari Fasano','Zoosafari, Fasano','Pred odhodom preveri odpiralni čas, pogoje za vaš avtodom in ločeno ponudbo božičnega programa. Predvidi dovolj časa za safari, hrano in premore.','https://zoosafari.it/','Doživetje');
+  sight('fasano-wonderland',0,'Fasano: Wonderland Christmas Village','Zoosafari, Fasano','Izbirno po safariju. Preveri datumski program, vstopnice in ali je dostop ločen.','https://zoosafari.it/','Doživetje');
+  if (b) {
+    drive(20,'Polignano a Mare','Bari',40,0,'Dopoldne Lama Monachile, nato SS16 do Barija in staro mesto popoldne.');
+    stay('bari-drugic',20,21,'Hobby Park Wash','Via Giovanni del Conte 6, Bari','Predlagano postajališče. Preveri sprejem avtodoma in nočitev.');
+  } else {
+    drive(20,'Polignano a Mare','Torre Guaceto in nazaj',140,0,'Za sprehod izberi Punta Penna Grossa. Ostuni dodaj samo, če je po sprehodu dovolj časa.');
+  }
+  sight('bari-natale',b?20:15,'Bari: božično dogajanje na Piazza Umberto I','Piazza Umberto I, Bari','Preveri program na dan obiska in katere otroške vožnje obratujejo. Združi z večernim sprehodom, če še imate energijo.','https://visitabari.com/christmas-in-bari/','Doživetje');
+  sight('monopoli-illuminandia',b?0:14,'Monopoli: večerni sprehod ob lučkah','Centro storico, Monopoli','Najprej pristanišče in grad, nato lučke. Pred odhodom preveri program Illuminandia za svoj datum.','','Doživetje');
+  drive(21,b?'Bari':'Polignano a Mare','Pescara',b?300:340,b?15:0,b
+    ? 'SS16 do Foggie, nato A14. Varčnejša možnost je SS16 prek San Severa in Termolija.'
+    : 'Za proračun pod 100 € v obe smeri: po SS16 prek Foggie, San Severa, Termolija in Vasta. Če ste utrujeni ali je SS16 občutno počasnejša, izberi A14 za preostanek.');
+  stay('pescara',21,22,'Camper Park Pescara Nord','Viale Matrino 25–27, Città Sant’Angelo','Predlagana baza za večer v Pescari; preveri zimsko odprtje.');
+  sight('pescara-village',0,'Pescara: božično dogajanje','Piazza della Rinascita, Pescara','Po dolgi vožnji izbirni večerni sprehod. Preveri, ali je na 21. 12. božična vas odprta.','','Doživetje');
+  drive(22,'Pescara','Cesenatico',270,22,'A14 do Valle del Rubicone ali Rimini Nord, nato SS16. Če morate v proračun vključiti obe slovenski vožnji z vinjeto, preveri varčnejšo kombinacijo SS16 do Senigallie in A14 od tam.');
+  stay('cesenatico',22,23,'Area Sosta Camper Cesenatico','Via Camillo Benso Cavour, Cesenatico','Predlagana nočitev blizu kanala. Po prihodu Parco di Levante in ob mraku jaslice.');
+  drive(23,'Cesenatico','Ljubljana',380,15,'SS16 do Ravenne, SS309 Romea do Mester, nato A4 proti Trstu in domov. Preveri gnečo na Romei in veljavnost slovenske vinjete.');
+  const beforeDrive = new Set(['puglia-guide-trabocchi','puglia-guide-abbazia','puglia-guide-matera-natura',
+    ...(b?['puglia-guide-polignano']:[])]);
+  const slot = item => beforeDrive.has(item.id)?0:item.type==='drive'?1:item.type==='stay'?3:2;
+  for (const day of new Set(items.map(item=>item.date).filter(Boolean))) {
+    items.filter(item=>item.date===day && item.type!=='stay')
+      .sort((a,b)=>slot(a)-slot(b)||String(a.time||'').localeCompare(String(b.time||'')))
+      .forEach((item,index)=>{item.order=index});
+  }
+  const tollTotal = items.filter(item=>item.type==='drive').reduce((total,item)=>total+item.tolls,0);
+  return {
+    id:ITALY_PLAN_IDS[plan],
+    name:b?'Plan B · Pompeji, Vezuv in Puglia':'Plan A · Božič v Puglii',
+    destination:b?'Pompeji, Matera in Puglia':'Fossacesia, Bari in Puglia',
+    wiki:b?'Pompeii':'Polignano a Mare',country:'Italija',kind:'Avtodom',
+    start:date(11),end:date(23),items,expenses:[],pack:[],memories:[],people:[],
+    extras:[{id:'italy-logistics',type:'note',done:false,name:'Kako brati načrt',
+      note:'Dnevi in ure so predlogi. V Razišči odpri »Po krajih« za oglede, tudi tiste brez termina. Rezervne možnosti prenočevanja so označene kot alternative. Ocenjena italijanska cestnina po vnesenih etapah: '+tollTotal+' €, brez slovenske vinjete, parkiranja in vstopnin.'}]
+  };
+}
+
+function renderItalyPlans() {
+  document.getElementById('nav').hidden=true;
+  const rows=Object.entries(ITALY_PLAN_IDS).map(([key,id])=>{
+    const current=tripById(id);
+    return '<li><div><b>'+esc(key==='A'?'Plan A · Božič v Puglii':'Plan B · Pompeji, Vezuv in Puglia')+
+      '</b><small>'+esc(key==='A'?'Fossacesia, Polignano, Bari in Matera':'MaxiMall, Pompeji, Vezuv, Pietrarsa in Puglia')+
+      '</small></div>'+(current?'<a href="'+th(current,'explore')+'">Razišči</a>':'')+'</li>';
+  }).join('');
+  const pending=Object.keys(ITALY_PLAN_IDS).filter(key=>!tripById(ITALY_PLAN_IDS[key]));
+  app.innerHTML='<main class="screen">'+header('Plana A in B','11.–23. december 2026','','#/trips')+
+    '<div class="card"><ul class="shared-rows">'+rows+'</ul>'+
+    (pending.length?'<p>Dodaj pripravljena načrta kot ločeni potovanji.</p><button type="button" class="btn primary block" id="add-italy-plans">'+
+      (pending.length===2?'Dodaj oba načrta':'Dodaj manjkajoči načrt')+'</button>':'<p>Oba načrta sta že dodana.</p>')+
+    '</div></main>';
+  const button=document.getElementById('add-italy-plans');
+  if(button)button.onclick=()=>{
+    const missing=Object.keys(ITALY_PLAN_IDS).filter(key=>!tripById(ITALY_PLAN_IDS[key]));
+    const previous=db.trips;
+    db.trips=[...previous,...missing.map(makeItalyPlan)];
+    if(!persist()){db.trips=previous;return}
+    render();
+    toast('Načrta najdeš med potovanji.');
+  };
+}
+
 function route(){
   const p=location.hash.replace(/^#\//,'').split('/');
   if(p[0]==='t') return {tid:p[1],page:p[2]||'home',item:p[3]};
@@ -3243,6 +3390,7 @@ const GTAB={wishes:'trips',world:'memories'};
 const tripNav=t=>[['home','house','Domov'],['plan','calendar-days','Načrt'],['explore','compass','Razišči'],isCamper(t)?['camper','caravan','Avtodom']:['booking','ticket','Rezervacije'],['more','menu','Več']];
 let lastHash=null;
 function render(){
+  if(location.hash==='#/dodaj-plana'){renderItalyPlans();return}
   if(location.hash==='#/dodaj-puglia'){renderPugliaGuide();return}
   if(location.hash.startsWith(SHARE_PREFIX)){renderSharedTrip();return}
   const r=route(), t=r.tid&&tripById(r.tid);
